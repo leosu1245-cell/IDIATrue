@@ -1,0 +1,231 @@
+IDIA SETUP TUTORIAL
+For IDIA 1.1.3 build 2026100425 and browser helper 0.2.3
+4 October 2026
+
+Start here if you are installing IDIA for the first time. Follow steps 1–3
+for local text and file scanning. Add step 4 for browser protection and step 5
+for optional desktop text warnings. No Terminal commands are required.
+
+This is a beta candidate for macOS 14 or later on Apple silicon or Intel.
+Installation on another Mac and complete live acceptance of this build are
+not yet verified. The package has an existing app signature, but public
+notarization is not established. Keep your original documents.
+
+1. INSTALL IDIA
+
+1) Download IDIA-v1.1.3-build2026100425-beta.dmg from the publisher's GitHub
+   release. Use the release's Assets section, not its Source code downloads.
+2) Double-click the DMG. Drag IDIA.app onto the Applications shortcut.
+3) Wait for copying to finish. Open Finder > Applications and launch IDIA
+   there. Do not run your working copy from inside the mounted disk image.
+4) Copy the Samples folder to a convenient location, such as Downloads, if
+   you want to try the examples. Eject the IDIA disk image in Finder afterward.
+5) Check About IDIA: the version should be 1.1.3 and build 2026100425.
+
+If macOS blocks the first launch because the developer cannot be verified,
+first confirm you trust the publisher and the download. Apple may offer
+System Settings > Privacy & Security > Open Anyway after the launch attempt.
+Use it only for this trusted copy, if available, and confirm the app name.
+If macOS reports malware, damage, or your organization blocks installation,
+stop and contact the publisher or your administrator. Do not disable macOS
+security globally. Some signing problems require a corrected release.
+Apple's instructions: https://support.apple.com/en-nz/102445
+
+SUCCESS CHECK: IDIA opens from Applications and About shows build 2026100425.
+
+FIRST LAUNCH WALKTHROUGH
+
+On first launch, follow the guided demo. Its sample review, document scan,
+custom tag and Decode steps use in-memory examples; they do not enable real
+protection or process your files. Complete it, choose Skip, or press Escape.
+After dismissal it normally stays hidden on later launches. Continue below
+to configure actual protection. Settings > Appearance offers Day and Night.
+
+2. TRY A TEXT SCAN FIRST
+
+1) Open Text scrubber in IDIA.
+2) In Original text, type this fictional example:
+
+   Please contact alex@example.com about the demo.
+
+3) Review the findings and Censored text. With the email finding selected,
+   the output should replace the address with a redaction label.
+4) Choose Copy Censored Only. Paste into a local note to inspect the result.
+   There is no need to send a chat message for this test.
+
+Copy Censored Only does not include recovery data. Copy with Recovery includes
+an encrypted original, which needs the matching private key on this Mac to
+restore. Learn about that difference in step 6 before sharing recovered text.
+
+Choose your preferred interface language in Settings. English, Simplified
+Chinese and Traditional Chinese are available; this guide uses English labels.
+
+SUCCESS CHECK: the copied result contains a redaction label instead of the
+fictional email. If it does not, check the finding's selection before sharing.
+
+3. TRY A DOCUMENT
+
+1) Open Document scanner.
+2) Select a copy of SAMPLE.txt from the supplied Samples folder.
+3) Review the findings and choose which information to censor.
+4) Save a separate censored copy, preserving your original.
+5) Open the saved output and inspect it before sharing. For image, PDF and
+   Office files, check the visible output as well as the findings list.
+
+Supported scanning includes TXT, PDF, DOCX, XLSX and supported image formats.
+Some document structures are blocked. If IDIA reports that it cannot safely
+process a file, follow the displayed explanation; do not assume it is clean.
+
+SUCCESS CHECK: your original remains available and the new copy shows the
+intended censorship. The sample test does not establish accuracy for all files.
+
+4. ADD BROWSER PROTECTION
+
+Set up each browser separately. Start with the browser you normally use.
+A browser helper connects that browser to IDIA; app-only text warnings are a
+separate feature. Keep IDIA installed at its stable Applications location.
+
+A. Prepare the helper in IDIA
+
+1) Open Browser protection and find the setup controls for your browser.
+2) Choose Set up browser protection. For Safari, choose Open Safari
+   extension settings instead and follow the Safari section below.
+3) For browsers with a helper folder, use Show helper folder or Copy helper
+   folder path to locate the prepared files.
+
+Do not load the helper directly from the mounted DMG. The folder would become
+unavailable when you eject it. The app's setup also registers the native
+connection; copying an extension folder alone does not complete that setup.
+
+B. Chrome, Edge or Opera
+
+1) Open the appropriate address in that browser:
+   Chrome: chrome://extensions/
+   Edge:   edge://extensions/
+   Opera:  opera://extensions/
+2) Enable Developer mode and choose Load unpacked.
+3) Select this prepared folder:
+   ~/Library/Application Support/IDIA/BrowserHelper
+   In the macOS folder chooser, press Command-Shift-G, paste the path and
+   press Return. Select the folder itself, not an individual file.
+4) Confirm IDIA Browser Helper is enabled and shows version 0.2.3.
+5) Open its popup from the browser's Extensions menu. Use Check connection.
+6) Reload the chatbot tab after installing or updating the helper.
+
+C. Firefox
+
+1) After IDIA's Firefox setup, open about:debugging#/runtime/this-firefox.
+2) Choose Load Temporary Add-on and select:
+   ~/Library/Application Support/IDIA/FirefoxHelper/manifest.json
+3) Confirm version 0.2.3, open the helper popup and use Check connection.
+4) Reload the chatbot tab. Repeat temporary add-on loading after Firefox
+   restarts. This package is not a permanent browser-store add-on.
+
+If Firefox rejects the manifest or required version, retain the error text
+and contact the publisher. Do not edit the manifest to force compatibility.
+
+D. Safari
+
+1) Open Safari > Settings > Extensions.
+2) Enable IDIA's extension from the installed IDIA app.
+3) Grant access to the intended supported website when prompted.
+4) Keep IDIA open, reload the chatbot tab and check the helper connection.
+
+Safari uses the extension embedded in IDIA.app. The loose Safari folder in
+BrowserHelpers is a matching reference copy, not an extension to double-click.
+If Safari does not list or accept the extension, report that to the publisher;
+Safari availability on a new Mac is not established by this beta package.
+
+E. Confirm the setup
+
+A prepared folder or a successful setup message does not prove the helper is
+loaded. Check version 0.2.3 and a successful connection in each browser.
+
+For a first functional check, use only fictional content in an empty ChatGPT
+browser draft. Type alex@example.com and watch for IDIA's advisory warning if
+you enabled it. To test the helper's Send guard, use an expendable fictional
+draft: if protection fails, a Send attempt may send it. Expected behavior is
+that Review holds the attempt; Censor replaces the email and leaves you to
+inspect the draft before a further explicit Send. You can stop after Censor
+and clear the draft; a completed real message is not necessary.
+
+For attachments, only use the supplied synthetic samples. Censor and attach
+may immediately upload the approved file to the website before a chat is sent.
+Keep blocked should withhold the intercepted file. Ignore allows original
+content, so it is not the same as censoring. Site layouts and attachment
+entry points vary; one successful check does not establish every path.
+
+SUCCESS CHECK: helper 0.2.3 is connected in your chosen browser, and the tested
+review behaves as expected. If a test fails, stop relying on that integration
+and use IDIA's local scanner while you report the issue.
+
+5. OPTIONAL ACCESSIBILITY AND DESKTOP WARNINGS
+
+Accessibility permission lets IDIA read and edit eligible focused text fields
+for its advisory browser or desktop text features. Basic scanning inside IDIA
+does not require you to enable desktop monitoring.
+
+1) In Browser protection, use Request permission if needed.
+2) Open System Settings > Privacy & Security > Accessibility and enable the
+   current IDIA app. Use Show this app in Finder if an old copy is confusing.
+3) Return to IDIA and choose Refresh status. Enable browser text warnings
+   if you want advisory scanning of supported focused browser editors.
+4) For a desktop chat app, open Desktop chat apps and enable only the app
+   you want IDIA to check. Use Enable Accessibility there if requested.
+5) Type a fictional email into that app's draft. Review the notice and use
+   Protect Selected if offered. Inspect the draft without sending it.
+
+Desktop text warnings do not block Send, Enter or attachments. Native Codex
+attachment protection is not included. Accessibility approval does not replace
+browser helper setup. Always show Review switches are excluded from this build.
+
+6. UNDERSTAND RECOVERY BEFORE SHARING
+
+New recoverable censored outputs can contain an encrypted copy of the whole
+original. The matching private recovery key remains in the originating Mac's
+Keychain. Copying the DMG or syncing a file does not transfer this key.
+
+To try recovery, open Decode / Restore and select a recoverable censored file.
+For text copied with recovery, paste the complete text including its encrypted
+block. Explicitly choose the relevant Decode action. In post-censorship
+protected-content review, Decode is also a separate explicit decision.
+
+Review Original File opens a preview when available. Save Original As writes
+a permanent uncensored copy at the location you choose. Clear and Lock clears
+the view and closes owned temporary previews; it does not delete a permanent
+saved original or erase text already copied to your clipboard.
+
+Keep recoverable output unchanged. Editing or converting it may remove its
+recovery data. Redaction labels alone cannot restore an original. Legacy
+.idiarecovery backups use their original password instead of this automatic
+local-key workflow.
+
+7. QUICK TROUBLESHOOTING
+
+Helper cannot connect
+Open the Applications copy of IDIA. Run setup for that browser again, confirm
+the stable helper folder, reload the extension and the tab, then retry Check
+connection. Safari also needs IDIA open and the intended-site permission.
+
+Firefox helper disappeared
+Reload the temporary add-on after restarting Firefox.
+
+No text warning
+Check Accessibility permission, the browser warning or desktop app switch,
+and that you are typing in a supported editable draft. Password fields and
+address bars are excluded. A warning and a helper connection are separate checks.
+
+Recovery fails on another Mac
+The file does not carry its private key. Use the originating authorized Mac
+with its matching key; this version does not implement key transfer or sync.
+
+Something still fails
+Report the app build, helper version, macOS/browser version, exact error and
+steps using fictional sample content. Remove private drafts, document contents
+and recovery keys from screenshots or reports. Use the publisher's GitHub issue
+tracker if enabled. The current beta still has pending live acceptance checks.
+
+READY TO USE
+You can open IDIA from Applications, censor a fictional email locally, and
+inspect a saved sample. For browser use, separately confirm the helper's version
+and connection. Review each output before sharing real information.
