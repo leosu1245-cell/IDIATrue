@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
+  <title id="title">IDIA — Share ideas. Keep your privacy.</title>
+  <desc id="desc">A local privacy companion for macOS. Scan, review and redact before sharing with AI. A fictional email illustrates the workflow; this is not an application screenshot.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0a1225"/><stop offset="1" stop-color="#102c38"/></linearGradient>
+    <linearGradient id="accent" x2="1" y2="1"><stop stop-color="#9cf4d2"/><stop offset="1" stop-color="#56badb"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#3aaea2" stop-opacity=".17"/><stop offset="1" stop-color="#3aaea2" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1280" height="640" rx="24" fill="url(#bg)"/>
+  <circle cx="1060" cy="260" r="380" fill="url(#glow)"/>
+  <g fill="none" stroke="#a5e9e1" stroke-opacity=".07">
+    <circle cx="1100" cy="110" r="190"/><circle cx="1100" cy="110" r="250"/><circle cx="1100" cy="110" r="310"/>
+  </g>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="64" y="52" width="44" height="44" rx="14" fill="url(#accent)"/>
+    <path d="M86 61l12 5v10c0 8-7 13-12 16-5-3-12-8-12-16V66z" fill="none" stroke="#123b40" stroke-width="2.4"/>
+    <path d="m80 76 4 4 8-9" fill="none" stroke="#123b40" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="124" y="85" fill="#f4fafc" font-size="34" font-weight="700" letter-spacing="3">IDIA</text>
+    <rect x="1014" y="58" width="202" height="32" rx="16" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".15"/>
+    <circle cx="1034" cy="74" r="4" fill="#98ebcf"/>
+    <text x="1050" y="79" fill="#c5d8df" font-size="13" font-weight="600" letter-spacing="1.3">macOS · 1.1.3 BETA</text>
+    <text x="64" y="175" fill="#8ee3cf" font-size="13" font-weight="600" letter-spacing="3">PRIVACY BEFORE YOU SHARE</text>
+    <text x="60" y="245" fill="#f4fafc" font-size="66" font-weight="700" letter-spacing="-2">Share ideas.</text>
+    <text x="60" y="318" fill="url(#accent)" font-size="66" font-weight="700" letter-spacing="-2">Keep your privacy.</text>
+    <text x="64" y="367" fill="#a9bfc9" font-size="20">Scan locally. Review what matters. Choose what leaves.</text>
+    <g transform="translate(64 414)">
+      <rect width="548" height="125" rx="14" fill="#071321" fill-opacity=".65" stroke="#45606d" stroke-opacity=".55"/>
+      <text x="24" y="29" fill="#b0c0cb" font-size="11" font-weight="600" letter-spacing="2">01 / ORIGINAL DRAFT</text>
+      <text x="24" y="71" fill="#e3edf2" font-size="21">Please contact</text>
+      <rect x="174" y="46" width="200" height="36" rx="7" fill="#e4a77b" fill-opacity=".14"/>
+      <text x="184" y="71" fill="#f1c5a4" font-size="20">alex@example.com</text>
+      <text x="24" y="105" fill="#9aadb9" font-size="13">Fictional example · sensitive email selected for redaction</text>
+    </g>
+    <g transform="translate(636 414)">
+      <rect width="580" height="125" rx="14" fill="#102c32" stroke="#72d9bc" stroke-opacity=".45"/>
+      <text x="24" y="29" fill="#91e2cd" font-size="11" font-weight="600" letter-spacing="2">02 / REVIEWED OUTPUT</text>
+      <text x="24" y="71" fill="#e3edf2" font-size="21">Please contact</text>
+      <rect x="174" y="46" width="166" height="36" rx="7" fill="#8de5ca" fill-opacity=".13"/>
+      <text x="187" y="71" fill="#a0efd7" font-size="19" font-weight="600">[REDACTED]</text>
+      <text x="24" y="105" fill="#a3c4c4" font-size="13">Illustrative label · inspect the result before sharing</text>
+    </g>
+    <path d="M64 574h1152" stroke="#91c1ca" stroke-opacity=".17"/>
+    <text x="64" y="609" fill="#b5cbd3" font-size="12" font-weight="600" letter-spacing="1.6">LOCAL SCANNING</text>
+    <text x="332" y="609" fill="#b5cbd3" font-size="12" font-weight="600" letter-spacing="1.6">BROWSER REVIEW</text>
+    <text x="614" y="609" fill="#b5cbd3" font-size="12" font-weight="600" letter-spacing="1.6">ENCRYPTED RECOVERY</text>
+    <text x="1216" y="609" text-anchor="end" fill="#8ba5b1" font-size="12">Built for macOS 14+</text>
+  </g>
+</svg>
