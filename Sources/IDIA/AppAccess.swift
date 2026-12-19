@@ -13,8 +13,8 @@ struct DraftAccess: View {
                 : L("输入提醒已关闭。","Draft alerts are off.")
         }
         return monitor.trusted
-            ? L("已为 \(count) 款应用开启提醒。只检查当前可编辑的多行文本。","Alerts enabled for \(count) apps. Only focused, writable multiline text is checked.")
-            : L("已识别 \(count) 款待提醒的应用。允许「辅助功能」后，IDIA 会在本机检查当前多行输入框。","Allow Accessibility to check the focused multiline editor locally in \(count) apps.")
+            ? L("已为 \(count) 款应用开启提醒。只检查正在编辑的多行文本。","Alerts enabled for \(count) apps. Only focused, writable multiline text is checked.")
+            : L("已识别 \(count) 款应用。允许「辅助功能」后，在你输入敏感信息时提醒你。","Allow Accessibility for sensitive text alerts in \(count) apps.")
     }
 
     var body: some View {
@@ -22,7 +22,7 @@ struct DraftAccess: View {
             Image(systemName: "text.bubble").font(.system(size: 20, weight: .medium))
                 .foregroundStyle(Color.iris).frame(width: 43, height: 43).background(Color.mist, in: Circle()).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
-                Text(L("桌面输入提醒","Desktop draft alerts")).font(.system(size: 15, weight: .semibold))
+                Text(L("输入提醒","Draft alerts")).font(.system(size: 15, weight: .semibold))
                 Text(summary).small().fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 3)
@@ -44,14 +44,14 @@ struct DesktopView: View {
     @EnvironmentObject private var monitor: DesktopWatcher
     var body: some View {
         VStack(alignment: .leading, spacing: 23) {
-            Header(Route.desktop.title, L("输入时在本机提醒，确认后再替换。桌面提醒无法阻止原生发送、文件读取或上传。","Review drafts locally and confirm replacements. Alerts cannot block native sends, file reads or uploads."))
+            Header(Route.desktop.title, L("只检查正在编辑的多行文本。提醒不会阻止应用发送内容、读取或上传文件。","Only the current multiline editor is checked. Alerts cannot block sends, file reads or uploads."))
             VStack(alignment: .leading, spacing: 17) {
                 DraftAccess()
                 Divider()
                 HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(L("为常用应用默认开启提醒","Default alerts for familiar apps")).font(.system(size: 15, weight: .medium))
-                        Text(L("安装后自动识别，单独改过的开关始终优先。","Apps are recognized as you install them. Individual choices take priority.")).small()
+                        Text(L("自动为新应用开启提醒","Default alerts for familiar apps")).font(.system(size: 15, weight: .medium))
+                        Text(L("仅限支持的应用。你单独设置的开关会保留。","Apps are recognized as you install them. Individual choices take priority.")).small()
                     }
                     Spacer()
                     Toggle(L("默认开启输入提醒","Default alerts"), isOn: $monitor.automatic).toggleStyle(.switch).labelsHidden()
@@ -75,15 +75,9 @@ struct DesktopView: View {
                         row(app)
                     }
                 }.padding(.horizontal, 10).panel(10)
-                Text(L("其他可编辑的多行区域也可能被检查。IDIA 不记录按键，替换前会再次核对应用、输入框和草稿。","Other multiline editors may also be checked. IDIA does not log keystrokes. It verifies the app, field and draft before replacing text.")).small()
+                Text(L("聊天以外的多行输入框也可能被检查。IDIA 不记录按键，替换前会请你确认。","Other multiline editors may also be checked. IDIA does not log keystrokes. It verifies the app, field and draft before replacing text.")).small()
             }
-            HStack {
-                Button { w.route = .gateway } label: { Label(Route.gateway.title, systemImage: Route.gateway.icon) }
-                Spacer()
-                Button { w.route = .browser } label: { Label(L("Grok、Claude 等网页","Grok, Claude and other sites"), systemImage: "globe") }
-                Spacer()
-                Button { w.route = .files } label: { Label(L("扫描附件","Scan attachments"), systemImage: "paperclip") }
-            }.buttonStyle(.plain).foregroundStyle(Color.iris).padding(.horizontal, 3)
+
         }
         .onAppear { monitor.refresh() }
     }
@@ -97,13 +91,10 @@ struct DesktopView: View {
             } else {
                 Image(systemName: "app.dashed").font(.title2).foregroundStyle(Color.secondaryInk).frame(width: 37)
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(app.name).font(.system(size: 15, weight: .medium))
-                Text(agent != nil ? L("自动识别","Auto-detected") : L("手动添加","Added manually")).small()
-            }
+            Text(app.name).font(.system(size: 15, weight: .medium))
             Spacer()
             Text(url == nil ? L("未找到","Not found") : !app.enabled ? L("已关闭","Off") :
-                    monitor.trusted ? L("已开启提醒","Alerts enabled") : L("等待系统授权","Needs permission"))
+                    monitor.trusted ? L("已开启提醒","Alerts enabled") : L("待授权","Needs permission"))
                 .font(.system(size: 13, weight: .medium)).foregroundStyle(Color.secondaryInk)
             Toggle(app.name, isOn: Binding(get: { app.enabled }, set: { monitor.set(app, enabled: $0) }))
                 .toggleStyle(.switch).labelsHidden()

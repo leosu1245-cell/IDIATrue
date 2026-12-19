@@ -1,28 +1,48 @@
-:root { --paper:#fff; --ink:#13316f; --muted:#53617c; --edge:#dfe2ef; --tint:#f3f3ff; --ok:#147054; --error:#a43645 }
-body {margin:0;width:312px;font:14px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;background:var(--paper);color:var(--ink)}
-header,footer {display:flex;align-items:center;gap:9px;padding:15px 20px}
-header {border-bottom:1px solid var(--edge)}
-header strong {font-size:23px;letter-spacing:-.7px}
-header strong span {color:#9a5e94}
-header small {color:var(--muted);margin-left:-4px;align-self:center;padding-top:6px}
-main {padding:19px 20px 8px}
-section {border-radius:14px;background:var(--tint);padding:16px}
-h1 {font-size:16px;margin:0;font-weight:650}
-.page-check {border-top:1px solid var(--edge);padding-top:10px}
-h2 {font-size:14px;margin:0;font-weight:650}
-#pageStatus[data-active=true] {color:var(--ok)}
-p {margin:6px 0 12px;color:var(--muted);font-size:13px}
-#status[data-ok="true"] {color:var(--ok)}
-#status[data-ok="false"] {color:var(--error)}
-button {font:inherit;font-weight:600;color:white;border:0;border-radius:9px;background:#565b9d;width:100%;min-height:38px;cursor:pointer}
-button:hover {background:#464b8b}
-button:disabled {opacity:.65;cursor:wait}
-details {padding:14px 0;border-bottom:1px solid var(--edge)}
-label {display:flex;align-items:center;gap:7px;cursor:pointer;padding-top:14px}
-label[hidden] {display:none}
-input {accent-color:#565b9d;width:16px;height:16px}
-summary {font-weight:600;cursor:pointer}
-textarea {box-sizing:border-box;width:100%;font:inherit;color:var(--ink);border:1px solid var(--edge);background:var(--paper);border-radius:9px;padding:8px;resize:vertical}
-#scope {margin-top:14px}
-footer {border-top:1px solid var(--edge);justify-content:space-between;color:var(--muted);font-size:12px}
-@media(prefers-color-scheme:dark) { :root { --paper:#151a2b; --ink:#ebedff; --muted:#b8c1d8; --edge:#343c55; --tint:#242a45; --ok:#8cdcbc; --error:#ffacb7 } }
+:root {
+  --paper:#fff; --ink:#1e2334; --muted:#616678; --edge:#dddfe8; --tint:#f5f6f9;
+  --action:#564f93; --label:#fff; --ok:#247158; --issue:#8e476e;
+}
+@media (prefers-color-scheme:dark) {
+  :root {
+    --paper:#1c1d22; --ink:#eeeef1; --muted:#b0b0ba; --edge:#393a42; --tint:#15161a;
+    --action:#c5befc; --label:#211c3e; --ok:#82d6ad; --issue:#f4afcb;
+  }
+}
+body {
+  margin:0; width:332px; color:var(--ink); background:var(--paper);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;
+}
+header {display:flex; align-items:center; gap:9px; padding:17px 20px; border-bottom:1px solid var(--edge)}
+h1 {margin:0; font-size:22px; letter-spacing:-.8px; line-height:1.15}
+h1 span {color:var(--action)}
+header small {font-size:12px; color:var(--muted); padding-top:4px; margin-left:-4px}
+main {padding:10px 20px 17px}
+.row {display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:7px 0}
+h2 {font-size:14px; font-weight:600; margin:0}
+p {margin:0; color:var(--muted); font-size:13px}
+.row p {text-align:right; font-size:14px; font-weight:500}
+#pageStatus[data-active=true], #status[data-ok=true], #feedback[data-saved=true] {color:var(--ok)}
+#status[data-ok=false], #pageStatus[data-active=false], #feedback[data-saved=false] {color:var(--issue)}
+.guide {margin:7px 0 14px}
+.guide p:not(:empty) + p:not(:empty) {margin-top:5px}
+button {
+  font:inherit; font-weight:600; color:var(--label); background:var(--action);
+  border:0; border-radius:10px; width:100%; min-height:38px; cursor:pointer;
+}
+button:hover {filter:brightness(.94)}
+button:active {filter:brightness(.89)}
+button:disabled {opacity:.66; cursor:wait}
+:focus-visible {outline:2px solid var(--action); outline-offset:3px}
+#options {margin-top:17px; padding-top:9px; border-top:1px solid var(--edge)}
+label, summary {cursor:pointer; padding:8px 0}
+label {display:flex; align-items:center; gap:9px}
+input {margin:0; accent-color:var(--action); width:17px; height:17px}
+summary {font-weight:500}
+summary::marker {color:var(--muted)}
+textarea {
+  display:block; width:100%; box-sizing:border-box; font:inherit; color:var(--ink);
+  border:1px solid var(--edge); background:var(--tint); border-radius:9px;
+  margin:9px 0; padding:8px 10px; resize:vertical;
+}
+#session, #feedback:not(:empty) {margin-top:6px}
+#session {font-size:12px}

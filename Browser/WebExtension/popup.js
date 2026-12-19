@@ -2,19 +2,20 @@
 const l = idiaLabel;
 const $ = id => document.getElementById(id);
 document.documentElement.lang = idiaLanguage;
-$("heading").textContent = l("本机连接", "Local connection", "本機連線");
-$("version").textContent = idiaAPI.runtime.getManifest().version;
 $("pageHeading").textContent = l("当前网页", "Current page", "目前網頁");
-$("check").textContent = l("检查连接", "Check connection", "檢查連線");
-$("custom").textContent = l("本次会话的自定义词", "Private terms for this session", "本次工作階段的自訂詞");
-$("adviceText").textContent = l("本次会话开启输入提醒", "Warn while typing this session", "本次工作階段開啟輸入提醒");
-$("hint").textContent = l("每行一个，最多 32 个，浏览器退出后清除。", "One per line, up to 32. Cleared when the browser quits.", "每行一個，最多 32 個，瀏覽器退出後清除。");
+$("heading").textContent = l("这台 Mac", "This Mac", "這台 Mac");
+$("check").textContent = l("重新检查", "Check again", "重新檢查");
+$("custom").textContent = l("添加要隐藏的词", "Add words to hide", "新增要隱藏的詞");
+$("adviceText").textContent = l("输入时也提醒我", "Also warn me as I type", "輸入時也提醒我");
+$("session").textContent = l("退出浏览器后，这里的提醒设置和自定义词会清除。", "Quitting the browser clears these alerts and words.", "結束瀏覽器後，這裡的提醒設定和自訂詞會清除。");
+$("hint").textContent = l("每行一个，最多 32 个。", "One per line, up to 32.", "每行一個，最多 32 個。");
 $("save").textContent = l("保存并检查", "Save and check", "儲存並檢查");
-$("scope").textContent = l("在已授权的 AI 网页上自动审查可识别的发送和附件操作。输入提醒可单独开启。", "Recognized sends and attachments are reviewed automatically on permitted AI sites. Typing alerts are optional.", "在已授權的 AI 網頁上自動審查可識別的傳送和附件操作。輸入提醒可單獨開啟。");
+
 async function checkPage() {
   const status = $("pageStatus");
-  status.dataset.active = "false";
+  delete status.dataset.active;
   status.textContent = l("正在检查…", "Checking…", "正在檢查…");
+  $("pageHelp").textContent = "";
   try {
     const [tab] = await idiaAPI.tabs.query({active:true, currentWindow:true});
     if (!Number.isInteger(tab?.id)) throw new Error();
@@ -22,46 +23,77 @@ async function checkPage() {
     if (result?.listening !== true || typeof result.editor !== "boolean") throw new Error();
     status.dataset.active = String(result.editor);
     status.textContent = result.editor
-      ? l("审查已加载，已识别输入框。", "Review loaded. Editor detected.", "審查已載入，已識別輸入框。")
-      : l("审查已加载，尚未识别输入框。", "Review loaded. No editor detected yet.", "審查已載入，尚未識別輸入框。");
+      ? l("已找到输入框", "Chat box detected", "已找到輸入框")
+      : l("未找到输入框", "No chat box detected", "未找到輸入框");
+    if (!result.editor) {
+      $("pageHelp").textContent = l("打开一段对话，等输入框出现后再检查。", "Open a chat and check again when the chat box appears.", "開啟一段對話，等輸入框出現後再檢查。");
+    }
   } catch {
-    status.textContent = l("未确认审查已加载。请检查网站权限并刷新聊天页面。", "Review not confirmed. Check site access and reload the chat.", "未確認審查已載入。請檢查網站權限並重新整理聊天頁面。");
+    status.dataset.active = "false";
+    status.textContent = l("尚未确认", "Unconfirmed", "尚未確認");
+    $("pageHelp").textContent = l("未确认审查已加载。请在支持的聊天网站允许 IDIA 访问，然后刷新网页。", "Page review is unconfirmed. Allow IDIA on a supported chat site and reload the page.", "未確認審查已載入。請在支援的聊天網站允許 IDIA 存取，然後重新整理網頁。");
   }
 }
+
 async function check() {
   const pageCheck = checkPage();
-  $("status").textContent = l("正在连接…", "Checking…", "正在連線…");
-  $("check").disabled = true;
+  delete $("status").dataset.ok;
+  $("status").textContent = l("正在连接…", "Connecting…", "正在連線…");
+  $("scope").textContent = $("count").textContent = "";
+  $("check").disabled = $("save").disabled = true;
   try {
-    const result = await idiaAPI.runtime.sendMessage({action: "ping"});
+    const result = await idiaAPI.runtime.sendMessage({action:"ping"});
     if (result?.ok !== true || result.version !== "2.0.0") throw new Error();
     $("status").dataset.ok = "true";
-    $("status").textContent = l("已连接 · " + result.rules + " 个自定义词", "Connected · " + result.rules + " custom terms", "已連線 · " + result.rules + " 個自訂詞");
+    $("status").textContent = l("已连接", "Connected", "已連線");
+    if (Number.isInteger(result.rules)) {
+      $("count").textContent = l("已启用 " + result.rules + " 个自定义词。", "Active custom terms: " + result.rules + ".", "已啟用 " + result.rules + " 個自訂詞。");
+    }
   } catch {
     $("status").dataset.ok = "false";
-    $("status").textContent = l("连接失败。请在 IDIA 中重新配置此浏览器。", "Unavailable. Repeat browser setup in IDIA.", "連線失敗。請在 IDIA 中重新設定此瀏覽器。");
-  } finally { await pageCheck; $("check").disabled = false; }
+    $("status").textContent = l("未连接", "Not connected", "未連線");
+    $("scope").textContent = l("请打开 Mac 上的 IDIA，按「浏览器保护」里的步骤重新设置。", "Open IDIA on your Mac and repeat the browser setup steps.", "請開啟 Mac 上的 IDIA，依「瀏覽器保護」的步驟重新設定。");
+  } finally {
+    await pageCheck;
+    if ($("status").dataset.ok === "true" && $("pageStatus").dataset.active === "true") {
+      $("scope").textContent = l("分享前，IDIA 会自动检查可识别的消息和附件。", "IDIA checks supported messages and attachments before you share them.", "分享前，IDIA 會自動檢查可辨識的訊息與附件。");
+    }
+    $("check").disabled = $("save").disabled = false;
+  }
+}
+
+function feedback(saved, message) {
+  $("feedback").dataset.saved = String(saved);
+  $("feedback").textContent = message;
 }
 $("check").onclick = check;
 $("save").onclick = async () => {
   const terms = [...new Set($("terms").value.split(/\r?\n/).map(v => v.trim()).filter(Boolean))];
+  if (terms.length > 32 || terms.some(v => v.length > 160)) {
+    feedback(false, l("最多 32 个词，每个词最多 160 个字符。", "Use up to 32 terms, each up to 160 characters.", "最多 32 個詞，每個詞最多 160 個字元。"));
+    return;
+  }
   try {
-    if (terms.length > 32 || terms.some(v => v.length > 160)) throw new Error();
     await idiaAPI.storage.session.set({terms});
+    feedback(true, l("已保存。", "Saved.", "已儲存。"));
     await check();
   } catch {
-    $("status").dataset.ok = "false";
-    $("status").textContent = l("无法保存。每个词最多 160 个字符。", "Save failed. Up to 160 characters per term.", "無法儲存。每個詞最多 160 個字元。");
+    feedback(false, l("未能保存，请再试一次。", "Couldn’t save. Try again.", "未能儲存，請再試一次。"));
   }
 };
+$("terms").oninput = () => { $("feedback").textContent = ""; };
 if (idiaAPI.storage?.session) {
   idiaAPI.storage.session.get(["terms","advice"]).then(v => {
     $("terms").value = (v.terms ?? []).join("\n");
     $("advice").checked = v.advice === true;
-  });
+  }).catch(() => { $("options").hidden = true; });
   $("advice").onchange = async () => {
-    try { await idiaAPI.storage.session.set({advice:$("advice").checked}); }
-    catch { $("advice").checked = false; }
+    const advice = $("advice").checked;
+    try { await idiaAPI.storage.session.set({advice}); }
+    catch {
+      $("advice").checked = !advice;
+      feedback(false, l("未能更改提醒设置，请再试一次。", "Couldn’t change alerts. Try again.", "未能更改提醒設定，請再試一次。"));
+    }
   };
-} else $("group").hidden = $("adviceRow").hidden = true;
+} else $("options").hidden = true;
 check();

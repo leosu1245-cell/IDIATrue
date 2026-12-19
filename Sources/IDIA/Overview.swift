@@ -48,22 +48,12 @@ struct Overview:View {
     let height:CGFloat
     let padding:CGFloat
     @EnvironmentObject private var w:Workspace
-    @EnvironmentObject private var monitor:DesktopWatcher
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var hoveringFile = false
-    @State private var browserReady = false
-    @State private var gatewayReady = false
+    @EnvironmentObject private var folders: AgentFolders
     @State private var appeared = false
     private var compact:Bool { height < 750 }
     private var studioHeight:CGFloat { min(406,max(270,height*0.43)) }
-    private var enabled:Int { monitor.apps.filter(\.enabled).count }
-    private var reminder:String {
-        if !monitor.scanned { return L("识别中","Checking") }
-        if enabled == 0 { return L("未开启","Off") }
-        if !monitor.trusted { return L("需要授权","Needs permission") }
-        return L("已开启 \(enabled) 个应用","\(enabled) enabled")
-    }
-
     var body:some View {
         ScrollView {
             VStack(alignment:.leading,spacing:0) {
@@ -74,10 +64,8 @@ struct Overview:View {
                 .padding(.bottom,24)
         }
         .onAppear {
-            checkConnections()
             withAnimation(reduced ? nil:.easeOut(duration:0.45)) { appeared = true }
         }
-        .onReceive(NotificationCenter.default.publisher(for:NSApplication.didBecomeActiveNotification)) { _ in checkConnections() }
         .dropDestination(for:URL.self) { urls,_ in
             guard urls.count == 1, let url = urls.first, url.isFileURL,
                   DocumentEngine.supportedExtensions.contains(url.pathExtension.lowercased()), !w.busy else {
@@ -110,7 +98,7 @@ struct Overview:View {
                     Text(Route.home.title).font(.system(size:compact ? 37:43,weight:.semibold)).tracking(-1.3)
                         .foregroundStyle(Color.navy).padding(.top,14)
                         .accessibilityAddTraits(.isHeader)
-                    Text(L("在这台 Mac 上检查你要分享的内容。","Review what you share, on this Mac."))
+                    Text(L("分享前，在本机隐藏敏感信息。","Hide sensitive details before sharing."))
                         .font(.system(size:15)).foregroundStyle(Color.secondaryInk).padding(.top,8)
                     Button { w.route = .text } label:{
                         HStack(spacing:24) {
@@ -132,8 +120,6 @@ struct Overview:View {
             }
             divider
             action("lock.open",L("解密还原","Restore")) { w.route = .restore }
-            divider
-            action("tag",L("管理标签","Manage tags")) { w.route = .tags }
         }.padding(5).background(Color.panel,in:RoundedRectangle(cornerRadius:19,style:.continuous))
             .overlay(RoundedRectangle(cornerRadius:19,style:.continuous).strokeBorder(Color.hairline.opacity(0.65),lineWidth:0.7))
     }
@@ -148,57 +134,45 @@ struct Overview:View {
         }.buttonStyle(SurfaceAction(radius:15))
     }
 
-    private var connections:some View {
-        VStack(alignment:.leading,spacing:0) {
+    private var connections: some View {
+        VStack(alignment: .leading, spacing: compact ? 10 : 15) {
             HStack {
-                Text(L("保护与连接","Protection & connections")).font(.system(size:19,weight:.semibold))
-                    .accessibilityAddTraits(.isHeader)
+                Text(Route.gateway.title).font(.system(size: 19, weight: .semibold)).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button { w.tour = true } label:{
-                    HStack(spacing:6) {
-                        Image(systemName:"play.circle").font(.system(size:14))
-                        Text(L("使用指南","Take the tour")).font(.system(size:12.5,weight:.medium))
-                    }.foregroundStyle(Color.secondaryInk).padding(.vertical,7).padding(.horizontal,8)
+                Button { w.route = .gateway } label: {
+                    HStack(spacing: 6) {
+                        Text(L("查看防护","View protection"))
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+                    }.font(.system(size: 13, weight: .medium)).foregroundStyle(Color.iris).padding(.vertical, 6)
                 }.buttonStyle(SurfaceAction())
-            }.padding(.horizontal,2).padding(.bottom,compact ? 6:12)
-            if monitor.needsPermission {
-                DraftAccess().padding(.horizontal, 7).padding(.vertical, 12)
-                separator
             }
-            line(.gateway,L("内置隐私规则，自动识别常用 Agent","Built-in rules and automatic agent detection"),
-                 gatewayReady ? L("查看防护","View coverage"):L("组件不可用","Unavailable"))
-            separator
-            line(.browser,L("审查网页中的草稿与附件","Review drafts and attachments on supported sites"),
-                 browserReady ? L("扩展已准备","Files ready"):L("设置扩展","Set up extension"))
-            separator
-            line(.desktop,L("管理本机应用的输入提醒","Manage alerts in desktop apps"),reminder)
-        }
-    }
-
-    private var separator:some View { Color.hairline.opacity(0.8).frame(height:0.75).padding(.leading,54) }
-    private func line(_ page:Route,_ detail:String,_ state:String) -> some View {
-        Button { w.route = page } label:{
-            HStack(spacing:17) {
-                Image(systemName:page.icon).font(.system(size:21,weight:.regular))
-                    .frame(width:29).foregroundStyle(Color.ink.opacity(0.85)).accessibilityHidden(true)
-                VStack(alignment:.leading,spacing:5) {
-                    Text(page.title).font(.system(size:15,weight:.medium))
-                    Text(detail).font(.system(size:12.5)).foregroundStyle(Color.secondaryInk).lineLimit(2)
+            VStack(alignment: .leading, spacing: compact ? 12 : 16) {
+                if !folders.pending.isEmpty {
+                    HStack(spacing: 13) {
+                        Image(systemName: "hand.raised.fill").foregroundStyle(Color.iris)
+                        Text(L("有 \(folders.pending.count) 份文件等你确认","\(folders.pending.count) files awaiting your review"))
+                            .font(.system(size: 15, weight: .medium))
+                        Spacer()
+                        Button(L("去确认","Review")) { w.route = .gateway }.buttonStyle(CTA(primary: true))
+                    }
+                    Divider()
                 }
-                Spacer()
-                Text(state).font(.system(size:13)).foregroundStyle(Color.secondaryInk)
-                Image(systemName:"chevron.right").font(.system(size:12,weight:.medium)).foregroundStyle(Color.secondaryInk)
-            }.padding(.horizontal,9).frame(height:compact ? 66:min(85,height*0.091))
-        }.buttonStyle(SurfaceAction(radius:12))
-    }
-
-    private func checkConnections() {
-        let fm = FileManager.default
-        let host = Bundle.main.executableURL?.deletingLastPathComponent()
-        gatewayReady = host.map { fm.isExecutableFile(atPath:$0.appendingPathComponent("idia-mcp").path) } ?? false
-        browserReady = ["chrome","firefox","edge","opera"].contains {
-            fm.fileExists(atPath:RuleStore.folder.appendingPathComponent("Browser/\($0)/manifest.json").path)
+                DraftAccess(showDetails: true)
+                Divider()
+                Button { w.route = .browser } label: {
+                    HStack(spacing: 15) {
+                        Image(systemName: "globe").font(.system(size: 20, weight: .medium))
+                            .foregroundStyle(Color.iris).frame(width: 43, height: 43).background(Color.mist, in: Circle())
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(Route.browser.title).font(.system(size: 15, weight: .semibold))
+                            Text(L("在支持的聊天网页中，发送前检查文字和附件。","Review text and attachments before sending on supported chat sites.")).small()
+                        }
+                        Spacer(minLength: 3)
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Color.secondaryInk).padding(.trailing, 6)
+                    }.contentShape(Rectangle())
+                }.buttonStyle(SurfaceAction())
+            }.panel(compact ? 15 : 20)
         }
-        monitor.refreshPermission()
     }
 }

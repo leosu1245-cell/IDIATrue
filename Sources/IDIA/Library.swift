@@ -58,7 +58,7 @@ struct RestoreView: View {
                     }
                     .buttonStyle(.plain).foregroundStyle(Color.iris)
                 }
-                Input(text: $w.wrapped, hint: L("粘贴文本，保留末尾的完整加密块…", "Paste the text with its full encrypted block…"))
+                Input(text: $w.wrapped, hint: L("粘贴完整文本，包括末尾的恢复数据…", "Paste the full text, including the recovery data at the end…"))
                     .frame(height: 166)
                 HStack(spacing: 18) {
                     Text(L("仅含脱敏标记的文本无法解密。", "Redaction tokens alone cannot restore the original.")).small()
@@ -85,7 +85,7 @@ struct RestoreView: View {
                 LibraryDivider().padding(.vertical, 4)
                 BackupForm(source: nil)
             }.panel(24)
-            Label(L("请使用新版 IDIA 生成的完整副本。编辑加密块或转换格式可能导致恢复数据丢失。", "Use an intact copy from this version of IDIA. Editing the encrypted block or converting the file can remove recovery data."),
+            Label(L("请使用 IDIA 2 生成的完整副本。修改恢复数据或转换文件格式可能导致无法还原。", "Use an intact copy from IDIA 2. Editing the recovery data or converting the file may prevent recovery."),
                   systemImage: "info.circle").small().padding(.horizontal, 3)
         }
     }
@@ -195,7 +195,7 @@ struct TagsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Header(Route.tags.title, L("把姓名、项目代号或短语加入分组。启用后，本机扫描和 Agent 隐私防护会一同检查。", "Group names, project codes and phrases for local scans and Agent privacy."))
+            Header(Route.tags.title, L("把姓名、项目代号或短语加入分组。启用后，本机扫描和 AI 隐私防护会一同检查。", "Group names, project codes and phrases for local scans and AI privacy."))
             if w.groups.isEmpty {
                 VStack(spacing: 14) {
                     Image(systemName: "tag").font(.system(size: 44, weight: .ultraLight))
@@ -226,7 +226,7 @@ struct TagsView: View {
                 }
                 groupList
             }
-            Label(L("标签以明文保存在本机的「应用程序支持」目录。", "Terms are stored as plain text in Application Support on this Mac."), systemImage: "internaldrive")
+            Label(L("标签以明文保存在这台 Mac 上。", "Tags are stored as plain text on this Mac."), systemImage: "internaldrive")
                 .small().padding(.horizontal, 3)
         }
         .sheet(item: $edit) { item in
@@ -398,11 +398,12 @@ struct SettingsView: View {
     @EnvironmentObject var w: Workspace
     @AppStorage("theme") private var theme = "night"
     @AppStorage("language") private var language = "zh-Hans"
-    private var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0" }
+    @State private var showAbout = false
+    private var version: String? { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Header(Route.settings.title, L("选择工作区的外观和界面语言。", "Choose the appearance and language of your workspace."))
+            Header(Route.settings.title, "")
             VStack(alignment: .leading, spacing: 22) {
                 LibraryHeading(title: L("外观", "Appearance"), icon: "circle.lefthalf.filled")
                 HStack(spacing: 18) {
@@ -420,28 +421,40 @@ struct SettingsView: View {
                         Text("English").tag("en")
                     }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 336).controlSize(.large)
+                    .accessibilityLabel(L("界面语言", "Language"))
+                }
+                LibraryDivider()
+                VStack(alignment: .leading, spacing: 8) {
+                    LibraryHeading(title: L("隐私", "Privacy"), icon: "lock")
+                    Text(L("扫描和文字识别都在这台 Mac 上完成。你主动分享的内容会发送给相应的网站或工具。", "Scanning and text recognition run on this Mac. Websites and tools receive what you choose to share."))
+                        .small().padding(.leading, 29)
                 }
             }.panel(24)
-            VStack(alignment: .leading, spacing: 15) {
-                HStack(alignment: .center, spacing: 14) {
-                    Text("IDIA by IORA").font(.system(size: 19, weight: .semibold)).tracking(-0.3)
-                    Text(version + "  ·  " + L("本地开发版", "Local build")).small()
-                    Spacer()
-                    Link(destination: URL(string: "https://idia.cc/")!) {
-                        HStack(spacing: 5) { Text("idia.cc"); Image(systemName: "arrow.up.right") }
-                    }.buttonStyle(.plain).foregroundStyle(Color.iris)
-                }
-                HStack(alignment: .center, spacing: 24) {
+            DisclosureGroup(isExpanded: $showAbout) {
+                HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Privacy before the prompt.").font(.system(size: 15, weight: .medium))
-                        Text(L("扫描和文字识别都在本机运行。你选择分享的内容仍会发给相应的网站或工具。", "Scanning and OCR run on this Mac. Websites and tools can receive the content you choose to share.")).small()
+                        Text("IDIA by IORA").font(.system(size: 15, weight: .semibold))
+                        HStack(spacing: 8) {
+                            if let version { Text(version).small() }
+                            Text(L("预览版", "Preview")).small()
+                        }
                     }
-                    Spacer(minLength: 0)
+                    Spacer(minLength: 8)
+                    Link(destination: URL(string: "https://idia.cc/")!) {
+                        HStack(spacing: 5) {
+                            Text("idia.cc")
+                            Image(systemName: "arrow.up.right").accessibilityHidden(true)
+                        }
+                    }.buttonStyle(.plain).foregroundStyle(Color.iris)
+                        .accessibilityLabel(L("访问 IDIA 官网", "Visit the IDIA website"))
                     Button { w.tour = true } label: {
                         Label(L("重看交互指南", "Replay guided demo"), systemImage: "play.circle")
                     }.buttonStyle(CTA()).fixedSize()
-                }
-            }.padding(.horizontal, 4).padding(.top, 5)
+                }.padding(.top, 14)
+            } label: {
+                Text(L("关于 IDIA 与交互指南", "About IDIA and guided demo"))
+                    .font(.system(size: 14, weight: .medium)).foregroundStyle(Color.ink)
+            }.padding(.horizontal, 4)
         }
     }
 
@@ -535,8 +548,8 @@ struct BackupForm: View {
             .accessibilityValue(expanded ? L("已展开", "Expanded") : L("已折叠", "Collapsed"))
             if expanded {
                 Text(creating
-                     ? L("密码备份包含完整原件，可在另一台装有新版 IDIA 的 Mac 上打开。密码遗失后无法找回。", "This backup includes the entire original. Open it on another Mac with IDIA v2. Lost passwords cannot be recovered.")
-                     : L("输入创建新版 IDIA 备份时设置的密码，然后选择备份文件。", "Enter the password you set in IDIA v2, then choose your backup file.")).small()
+                     ? L("备份包含完整原件，可在另一台装有 IDIA 2 的 Mac 上打开。密码遗失后无法找回。", "This backup includes the entire original. You can open it on another Mac with IDIA 2. Lost passwords cannot be recovered.")
+                     : L("输入创建备份时设置的密码，然后选择备份文件。", "Enter the password you used to create the backup, then choose the file.")).small()
                 HStack(alignment: .bottom, spacing: 14) {
                     passwordField(L("备份密码", "Backup password"), value: $password, index: 1)
                     if creating { passwordField(L("确认密码", "Confirm password"), value: $repeatPassword, index: 2) }

@@ -12,9 +12,9 @@ private extension AgentHookSetup {
     }
     var scope: String {
         switch self {
-        case .workBuddy: return L("仅检查交给 IDIA 的 MCP 调用","Only MCP calls routed through IDIA")
-        case .codex, .claudeCode: return L("提交提示词、调用受支持的工具前检查","Check prompts and supported tool inputs")
-        case .cursor: return L("仅在 Agent 窗口提交提示词前检查","Check prompts in the Agents window only")
+        case .workBuddy: return L("仅检查通过 IDIA 处理的内容","Only content routed through IDIA")
+        case .codex, .claudeCode: return L("检查发送的指令和支持的工具操作","Check prompts and supported tool inputs")
+        case .cursor: return L("仅检查在智能体窗口发送的指令","Check prompts in the Agents window only")
         }
     }
     var pathLabel: String { relativePath.hasPrefix("/") ? relativePath : "~/" + relativePath }
@@ -22,7 +22,7 @@ private extension AgentHookSetup {
 
 struct AutomaticProtection: View {
     @EnvironmentObject private var monitor: DesktopWatcher
-    @EnvironmentObject private var w: Workspace
+    var openOptions: () -> Void
     @State private var states = [AgentHookSetup: AgentHookSetup.Status]()
     @State private var workBuddyPresent = false
     // The sheet and the write operation always share the same frozen list.
@@ -37,70 +37,72 @@ struct AutomaticProtection: View {
     @State private var policy: GuardSettings?
     private var clients: [AgentHookSetup] { monitor.discovery.clients }
     private var eligible: [AgentHookSetup] { clients.filter { states[$0] == .absent } }
-    private var policyTitle: String {
-        switch policy?.action {
-        case .redact: return L("文件与 MCP · 自动脱敏","Files & MCP · Redact")
-        case .block: return L("文件与 MCP · 直接拦截","Files & MCP · Block")
-        case .ask: return L("文件与 MCP · 先询问我","Files & MCP · Ask me")
-        case nil: return L("请检查文件与工具规则","Review file and tool rules")
-        }
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 17) {
-            HStack {
-                Label(L("本机防护","On this Mac"), systemImage: "shield.lefthalf.filled")
-                    .font(.system(size: 17, weight: .semibold)).accessibilityAddTraits(.isHeader)
-                Spacer()
-                Text(policyTitle).font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(policy == nil ? Color.mauve : Color.secondaryInk)
+        VStack(alignment: .leading, spacing: 20) {
+            if policy == nil {
+                Button(action: openOptions) {
+                    Label(L("暂时无法读取防护规则，请检查设置。","Unable to read your privacy rules. Review settings."), systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(Color.mauve)
+                }.buttonStyle(.plain)
             }
-            DraftAccess(showDetails: true)
+            DraftAccess(showDetails: true).panel(19)
             if !clients.isEmpty {
-                Divider()
-                HStack {
-                    Text(L("提交与工具检查","Prompt and tool checks")).font(.system(size: 15, weight: .semibold))
-                    Spacer()
-                    if !eligible.isEmpty {
-                        Button(L("准备接入","Prepare connections")) {
-                            let requested = eligible
-                            if !requested.isEmpty { plan = Plan(clients: requested) }
-                        }.buttonStyle(CTA(primary: !monitor.needsPermission))
-                    }
-                }
-                ForEach(clients) { client in
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(client.title).font(.system(size: 14, weight: .medium))
-                            Text(client.scope).small()
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        Text(L("应用检查","App checks")).font(.system(size: 17, weight: .semibold)).accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        if !eligible.isEmpty {
+                            Button(L("连接应用","Connect apps")) {
+                                let requested = eligible
+                                if !requested.isEmpty { plan = Plan(clients: requested) }
+                            }.buttonStyle(CTA(primary: !monitor.needsPermission))
                         }
-                        Spacer(minLength: 6)
-                        Text(status(client)).font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(Color.secondaryInk).multilineTextAlignment(.trailing)
-                            .help(client.pathLabel)
+                    }.padding(.bottom, 6)
+                    ForEach(clients) { client in
+                        if client != clients.first { Divider().padding(.leading, 52) }
+                        HStack(spacing: 14) {
+                            clientIcon(client)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(client.title).font(.system(size: 15, weight: .medium))
+                                Text(client.scope).small()
+                            }
+                            Spacer(minLength: 10)
+                            Text(status(client)).font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(Color.secondaryInk).multilineTextAlignment(.trailing)
+                        }.padding(.vertical, 14).accessibilityElement(children: .combine)
                     }
-                }
-                if !message.isEmpty {
-                    Text(message).font(.system(size: 13, weight: .medium)).foregroundStyle(failure ? Color.mauve : Color.iris)
-                }
-                Text(L("配置需由客户端加载并按提示信任。提交检查命中即阻止。文件正文仅在交给 IDIA 检查时受保护。","Clients must load and, where required, trust the checks. Prompt matches are blocked. File contents must pass through IDIA to be checked.")).small()
+                    if !message.isEmpty {
+                        Text(message).font(.system(size: 13, weight: .medium)).foregroundStyle(failure ? Color.mauve : Color.iris)
+                            .padding(.top, 4)
+                    }
+                    if clients.contains(where: { states[$0] == .prepared && $0 != .workBuddy }) {
+                        Divider().padding(.bottom, 12)
+                        Text(L("重新打开对应应用，按提示确认信任后，发送前检查才会生效。","Reopen the app and accept its trust prompt to activate pre-send checks.")).small()
+                    }
+                }.panel(20)
             }
-            Divider()
-            Button { w.route = .browser } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "globe")
-                    Text(L("Grok、Claude 等网页版","Grok, Claude and other websites")).font(.system(size: 14, weight: .medium))
-                    Spacer()
-                    Text(L("浏览器扩展与授权","Extension & permissions")).font(.system(size: 13))
-                    Image(systemName: "chevron.right").font(.system(size: 11))
-                }.foregroundStyle(Color.iris).contentShape(Rectangle())
-            }.buttonStyle(.plain)
-        }.panel()
+        }
         .onAppear(perform: inspect)
         .onChange(of: clients) { _, _ in inspect() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in inspect() }
         .onReceive(NotificationCenter.default.publisher(for: .guardPolicySaved)) { _ in inspect() }
         .sheet(item: $plan) { confirmation($0) }
+    }
+
+    @ViewBuilder private func clientIcon(_ client: AgentHookSetup) -> some View {
+        let agent: DesktopAgent = switch client {
+        case .workBuddy: .workBuddy
+        case .codex: .codex
+        case .cursor: .cursor
+        case .claudeCode: .claude
+        }
+        if let app = monitor.discovery.installed[agent] {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: app.path))
+                .resizable().frame(width: 38, height: 38).accessibilityHidden(true)
+        } else {
+            Image(systemName: "terminal").font(.system(size: 20)).frame(width: 38, height: 38)
+                .foregroundStyle(Color.secondaryInk).accessibilityHidden(true)
+        }
     }
 
     private func inspect() {
@@ -110,20 +112,20 @@ struct AutomaticProtection: View {
     }
 
     private func status(_ client: AgentHookSetup) -> String {
-        if client == .workBuddy && workBuddyPresent { return L("已发现连接配置","Connector found") }
+        if client == .workBuddy && workBuddyPresent { return L("已设置 · 仅限指定工具","Set up · Selected tools only") }
         switch states[client] {
-        case .absent: return L("已识别 · 待接入","Detected · Not connected")
-        case .prepared: return L("已有配置 · 需客户端加载","Configured · Verify in client")
-        case .existing: return L("保留已有配置 · 未验证","Existing settings · Unverified")
-        case .unavailable: return L("无法安全接入","Setup unavailable")
+        case .absent: return L("尚未连接","Not connected")
+        case .prepared: return L("已设置 · 需在应用内确认","Set up · Verify in app")
+        case .existing: return L("已有设置 · 未验证","Existing setup · Unverified")
+        case .unavailable: return L("暂时无法连接","Unavailable")
         case nil: return L("正在检查…","Checking…")
         }
     }
 
     private func confirmation(_ proposal: Plan) -> some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(L("为这台 Mac 准备接入","Prepare connections on this Mac")).font(.system(size: 22, weight: .semibold))
-            Text(L("为当前用户创建以下文件，对该客户端的所有项目生效。已有文件会跳过。IDIA 不会代你信任检查程序。","Create these files for your account across all projects in each client. Existing files are skipped. IDIA does not grant trust on your behalf.")).small()
+            Text(L("连接这些应用？","Connect these apps?")).font(.system(size: 22, weight: .semibold))
+            Text(L("IDIA 将为你的账户创建以下设置文件，适用于这些应用中的所有项目。已有文件会保留。","Create these files for your account across all projects in each client. Existing files are skipped. IDIA does not grant trust on your behalf.")).small()
             ForEach(proposal.clients) { client in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(client.title).font(.system(size: 14, weight: .semibold))
@@ -131,7 +133,7 @@ struct AutomaticProtection: View {
                     Text(verbatim: client.pathLabel).font(.system(size: 12, design: .monospaced)).foregroundStyle(Color.iris).textSelection(.enabled)
                 }
             }
-            Text(L("客户端加载后会调用「应用程序」中 IDIA 的本地组件。提示词和工具参数命中时会被阻止。可在对应客户端停用。","After loading, clients run local IDIA components in Applications. Matching prompts and tool inputs are blocked. Disable them in the client.")).small()
+            Text(L("在对应应用中确认信任后，检查会在本机执行。发现敏感信息时，发送前检查会阻止提交。你可以随时在应用中停用。","After loading, clients run local IDIA components in Applications. Matching prompts and tool inputs are blocked. Disable them in the client.")).small()
             HStack {
                 Spacer()
                 Button(L("取消","Cancel")) { plan = nil }.buttonStyle(CTA()).keyboardShortcut(.cancelAction)
@@ -161,8 +163,8 @@ struct AutomaticProtection: View {
         failure = !skipped.isEmpty
         let list = skipped.joined(separator: ", ")
         message = failure
-            ? L("未创建 \(list) 的配置，原有文件已保留。请核对上方状态。","Skipped \(list) and kept existing files. Check the status above.")
-            : L("配置已创建。请在客户端重新加载，并按提示审核信任。","Files created. Reload in the client and review any trust prompts.")
+            ? L("未能连接 \(list)，已保留原有设置。","Skipped \(list) and kept existing files. Check the status above.")
+            : L("设置已保存。请重新打开应用并按提示确认。","Files created. Reload in the client and review any trust prompts.")
     }
 }
 

@@ -1,66 +1,34 @@
 # IDIA by IORA
 
-**Review sensitive text and documents on your Mac before sharing them with AI.**
+Check text and documents on your Mac before sharing them with AI. IDIA highlights sensitive details and replaces the ones you select with placeholders.
 
-[简体中文](README.zh-CN.md) · [Website](https://idia.cc/) · [Download 2.1 for Apple silicon](https://github.com/leosu1245-cell/IDIATrue/releases/download/v2.1.0/IDIA-by-IORA-v2.1.0-macOS-arm64.zip) · [Release notes and checksums](https://github.com/leosu1245-cell/IDIATrue/releases/tag/v2.1.0)
+[**Download v2.3.1 preview**](https://github.com/leosu1245-cell/IDIATrue/releases/download/v2.3.1/IDIA-by-IORA-v2.3.1-macOS-arm64.zip) · [Release notes](https://github.com/leosu1245-cell/IDIATrue/releases/tag/v2.3.1) · [简体中文](README.zh-CN.md) · [Website](https://idia.cc/)
 
-![IDIA 2.1 Privacy Center in dark mode](docs/screenshots/Privacy-Center-Dark.png)
+**Apple silicon · macOS 14 or later.** Unzip the download, move **IDIA by IORA.app** to **Applications**, and open it there. This preview is ad hoc signed and has no Apple notarization. macOS may block it. You can also [build from source](GATEWAY.md#构建和测试).
 
-[Light appearance](docs/screenshots/Privacy-Center-Light.png) · [Side-by-side text review](docs/screenshots/Text-Review.png) · [File scanner](docs/screenshots/File-Scanner.png)
+![Privacy center in dark mode in IDIA 2.1](docs/screenshots/Privacy-Center-Dark.png)
 
-## Install IDIA
-
-The published download and screenshots are for **2.1**. To try the **2.3 local preview** and its automatic app detection, [build from source](#build-and-test).
-
-On Apple silicon with macOS 14 or later, unzip the app and move **IDIA by IORA.app** into Applications. macOS may block the ad hoc signed app because it lacks Apple notarization.
-
-This branch contains an independently implemented SwiftUI client. You can keep it alongside [IDIA 1.1.3 Beta](https://github.com/leosu1245-cell/IDIATrue/tree/e238ad6bbb7406e56f5bc76a54cccc75d32eb915). Keep that version for files it protected. Its recovery format and keys are incompatible with this preview.
+Screenshots show **v2.1**. [Light appearance](docs/screenshots/Privacy-Center-Light.png) · [Text review](docs/screenshots/Text-Review.png) · [File scanner](docs/screenshots/File-Scanner.png)
 
 ## Try it with fictional data
 
-1. Open **Preferences** with ⌘, and choose English, 简体中文 or 繁體中文. Use ⌘K to find any workspace.
-2. Open **Text scrubber** and choose **Try example**. Review the email and phone tokens beside the original. Add Alex Chen as a temporary tag to protect the name too.
-3. Drop the [sample brief](Examples/Shared/brief.txt) onto **Privacy center**. Check each selection and preview the copy. The original stays unchanged.
-4. Save a copy with recovery enabled, then open it in **Restore** on the same Mac. Plain tokens alone cannot restore the original. The guided demo under the question mark uses an in-memory key.
+1. Open **Text scrubber** (⌘2) and choose **Try example**. Built-in checks for emails, phone numbers and other common identifiers are on by default. Add names or project codes under **Custom tags** (⌘5) and enable the group.
+2. Open the [sample brief](Examples/Shared/brief.txt) in **File scanner** (⌘3). Review the preview and save a separate copy. Unchecked items stay readable. Rules and OCR can miss details.
+3. To try **Restore** (⌘4), save a copy with recovery enabled and open it on the same Mac. It contains the encrypted original. Placeholders alone cannot restore the text.
 
-## Set up protection in 2.3
+## Connect an AI app
 
-On first launch, IDIA checks app signatures and bundle IDs for WorkBuddy, WorkBuddy AI, Cursor or Grok Build (same ID), ChatGPT · Codex and Claude. Built-in rules work immediately. Custom tags are optional.
+Open **AI privacy** (⌘6) → **Overview**. **Connect apps** appears only when IDIA can set up a detected client. Review the proposed changes and confirm. IDIA leaves existing settings files untouched. Reload the client, review its trust prompts and test with fictional data. Check **Activity** for recorded events.
 
-1. Open **App access (⌘8)** and grant macOS Accessibility access. Draft alerts turn on automatically for recognized apps. IDIA remembers apps you turn off. It checks only the focused, writable multiline editor in the foreground app. Alerts cannot block native sends, uploads or file reads.
-2. Go to **Agent privacy (⌘6) → Automatic protection → Prepare connections**. Review and confirm the changes. IDIA creates missing user settings for detected clients only. Existing files stay untouched. Reload the client, complete any trust prompts and verify with fictional data.
+| Where you work | What IDIA can check |
+| --- | --- |
+| Codex or Claude Code | Connected hooks block matching prompts and supported tool inputs. |
+| Cursor or Grok Build | The Agents window hook blocks matching prompts only. |
+| WorkBuddy | The default connection checks only text sent to the IDIA tool. It has no file access. |
+| Local files | In **Safe folders**, put originals in **Inbox** and give the AI app access only to **Shared folder**. Text with no detected matches passes through unchanged. |
 
-| Client | Default settings file | What IDIA checks |
-| --- | --- | --- |
-| WorkBuddy | `~/.workbuddy/mcp.json` | Text explicitly routed through the IDIA MCP tool. No file access. |
-| Codex | `~/.codex/hooks.json` | Prompts and supported tool inputs |
-| Cursor / Grok Build | `~/.cursor/hooks.json` | Prompts only, via `beforeSubmitPrompt` |
-| Claude Code | `~/.claude/settings.json` | Prompts and supported tool inputs. Offered only when the CLI is detected. |
+Open **Protection settings** in the upper right to choose whether to redact, ask or block when IDIA finds a match in files or routed MCP calls. Expand **Advanced** for project setup, MCP, technical logs and the local test. [See setup and limits](GATEWAY.md).
 
-The [MCP gateway](GATEWAY.md) redacts matches by default and only checks traffic routed through it. Hooks block matches in every mode and cannot inspect file contents returned by tools. You can also set up project-only Codex checks, protected folders or a proxy for existing MCP services.
+For desktop **Draft alerts** (⌘8), choose **Allow access** in **Overview** and grant macOS Accessibility access. Alerts check supported, focused text fields and cannot block sends or uploads. For websites, open **Browser guard** (⌘7), [install the extension](Browser/README.md) and grant site access.
 
-For web chats, [install the browser extension](Browser/README.md) separately and grant site access. Supported sites include `claude.ai` and the newly added `grok.com`. Safari uses a separate sandbox and may require development signing.
-
-## Privacy and recovery
-
-Scanning and OCR run locally. Review results before sharing. Rules and OCR can miss information, and unchecked items remain readable. Scanned PDFs are flattened into images. A recoverable copy includes the encrypted original. Local recovery keys use Keychain. Custom terms are stored as plaintext in Application Support. Clear the workspace after use. This leaves saved files and the system clipboard intact.
-
-## Build and test
-
-Open **IDIA.xcodeproj** and run the shared **IDIA** scheme, or use Xcode's command-line tools from the project root.
-
-```sh
-/bin/zsh Scripts/build.zsh
-IDIA_TEST_VISION=1 swift test
-python3 Scripts/test-gateway.py .build/release/idia-mcp
-python3 Scripts/test-agent-guard.py
-python3 Scripts/test-codex-hook.py .build/release/idia-hook
-python3 Scripts/test-client-hook.py .build/release/idia-hook
-/bin/zsh Scripts/test-auto-setup.zsh
-/bin/zsh Scripts/test-inbox.zsh
-node Scripts/test-browser.cjs .build/release/idia-host
-```
-
-The build produces `dist/IDIA-by-IORA-macOS.zip` with the app, MCP gateway, hook executable, messaging host and Safari extension. The command-line build puts the expanded bundle in `~/Library/Caches/cc.idia.iora.mac/Build/Release/`. Xcode uses its local build products directory. Keep expanded app bundles outside synchronized folders to avoid signature issues caused by extra file metadata.
-
-The optional browser DOM test uses Chrome and Playwright. Add `--dom` to the last command to run it. Tests requiring the legacy sample pack skip when `Reference/Samples` is absent. The sample pack is available in the [original beta disk image](https://github.com/leosu1245-cell/IDIATrue/blob/e238ad6bbb7406e56f5bc76a54cccc75d32eb915/IDIA-v1.1.3-build2026100425-beta.dmg).
+IDIA only checks content it receives. A website can read a draft before you send it. For sensitive material, review the copy in IDIA first. Custom tags are stored locally in plain text. Keep [v1.1.3 Beta](https://github.com/leosu1245-cell/IDIATrue/tree/e238ad6bbb7406e56f5bc76a54cccc75d32eb915) to restore files created with that version.

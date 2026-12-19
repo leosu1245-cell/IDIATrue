@@ -1,17 +1,49 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>IDIA by IORA</title>
-<link rel="stylesheet" href="popup.css"></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>IDIA by IORA</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
 <body>
-<header><img src="shield.svg" width="33" height="33" alt=""><strong>IDIA<span>.</span></strong><small>by IORA</small></header>
-<main>
-<section><h1 id="heading"></h1><p id="status" role="status" aria-live="polite"></p>
-<div class="page-check"><h2 id="pageHeading"></h2><p id="pageStatus" role="status" aria-live="polite"></p></div>
-<button id="check"></button></section>
-<label id="adviceRow"><input id="advice" type="checkbox"><span id="adviceText"></span></label>
-<details id="group"><summary id="custom"></summary><p id="hint"></p>
-<textarea id="terms" rows="4" spellcheck="false" aria-labelledby="custom"></textarea>
-<button id="save"></button></details>
-<p id="scope"></p>
-</main><footer>Privacy before the prompt. <span id="version"></span></footer>
-<script src="locale.js"></script><script src="popup.js"></script></body></html>
+  <header>
+    <img src="shield.svg" width="31" height="31" alt="">
+    <h1>IDIA<span>.</span></h1><small>by IORA</small>
+  </header>
+  <main>
+    <section aria-labelledby="pageHeading">
+      <div class="row">
+        <h2 id="pageHeading"></h2>
+        <p id="pageStatus" role="status"></p>
+      </div>
+      <div class="row">
+        <h2 id="heading"></h2>
+        <p id="status" role="status"></p>
+      </div>
+      <div class="guide" aria-live="polite">
+        <p id="scope"></p>
+        <p id="pageHelp"></p>
+      </div>
+      <button id="check"></button>
+    </section>
+    <div id="options">
+      <label id="adviceRow">
+        <input id="advice" type="checkbox" aria-describedby="session">
+        <span id="adviceText"></span>
+      </label>
+      <details id="group">
+        <summary id="custom"></summary>
+        <p id="count"></p>
+        <p id="hint"></p>
+        <textarea id="terms" rows="3" spellcheck="false" aria-labelledby="custom" aria-describedby="hint session"></textarea>
+        <button id="save"></button>
+      </details>
+      <p id="feedback" role="status"></p>
+      <p id="session"></p>
+    </div>
+  </main>
+  <script src="locale.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

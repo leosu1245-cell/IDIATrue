@@ -18,7 +18,7 @@ struct ReviewList: View {
                 }
             }
             if items.isEmpty {
-                Text(L("没有检测到匹配项。姓名和内部代号可以添加为临时标签。","No matches. Add a temporary tag for names or project codes.")).small()
+                Text(L("未发现匹配项。分享前请再核对一次。","No matches found. Review the content before sharing.")).small()
             } else {
                 if chosen.count < items.count {
                     Label(L("未选中的内容会保留原文。","Unchecked items remain visible."),systemImage:"exclamationmark.triangle")
@@ -161,7 +161,7 @@ struct Scrubber: View {
         VStack(alignment:.leading,spacing:13) {
             HStack {
                 if w.scanning { Text(L("正在本机检查…","Checking locally…")).small() }
-                else if !w.rulesOK { Label(L("标签库不可用，已暂停输出。","Tag library unavailable. Output paused."),systemImage:"exclamationmark.triangle").foregroundStyle(Color.mauve) }
+                else if !w.rulesOK { Label(L("无法读取标签，已暂停预览和复制。","Couldn’t load tags. Preview and copy are paused."),systemImage:"exclamationmark.triangle").foregroundStyle(Color.mauve) }
                 else if w.textTooLong { Text(L("文本太长，请用文件扫描。","Use the file scanner for large text.")).foregroundStyle(Color.mauve) }
                 else if w.draft.isEmpty { Text(L("支持邮箱、电话、证件号及密钥等信息","Check for emails, phone numbers, IDs and credentials")).small() }
                 else if w.activeTerms.isEmpty { Text(L("姓名和项目代号可通过临时标签保护","Add temporary tags for names and project codes")).small() }
@@ -195,6 +195,7 @@ struct Scrubber: View {
                 Spacer()
                 Button { copy(true) } label:{ Label(L("复制并附加恢复数据","Copy with recovery"),systemImage:"lock.doc") }
                     .buttonStyle(CTA()).help(L("一并复制完整原文的加密副本","Includes an encrypted copy of the full original"))
+                    .accessibilityHint(L("一并复制完整原文的加密副本","Includes an encrypted copy of the full original"))
                 Button { copy(false) } label:{ Label(L("复制脱敏文本","Copy protected text"),systemImage:"doc.on.doc") }
                     .buttonStyle(CTA(primary:true)).keyboardShortcut("c",modifiers:[.command,.shift])
             }.disabled(!w.canCopy)

@@ -2,11 +2,11 @@ import SwiftUI
 import SafariServices
 import IDIACore
 
-private func tool(_ name:String) -> URL {
+func tool(_ name:String) -> URL {
     (Bundle.main.executableURL ?? Bundle.main.bundleURL).deletingLastPathComponent().appendingPathComponent(name)
 }
 
-private func invoke(_ binary:URL,_ args:[String],input:Data? = nil, isolatedHome:URL? = nil) throws -> Data {
+func invoke(_ binary:URL,_ args:[String],input:Data? = nil, isolatedHome:URL? = nil) throws -> Data {
     let child = Process(), output = Pipe(), pipe = Pipe()
     child.executableURL = binary
     child.arguments = args
@@ -31,13 +31,13 @@ private struct Event: Decodable {
     let count:Int
 }
 
-private struct ConnectionDivider: View {
+struct ConnectionDivider: View {
     var body: some View {
         Rectangle().fill(Color.hairline).frame(height: 1).accessibilityHidden(true)
     }
 }
 
-private struct ConnectionTitle: View {
+struct ConnectionTitle: View {
     let title: String
     init(_ title: String) { self.title = title }
     var body: some View {
@@ -47,6 +47,32 @@ private struct ConnectionTitle: View {
 }
 
 private extension Event {
+    var source: String {
+        switch method {
+        case "inbox": return L("安全文件夹","Safe folders")
+        case "Codex", "Claude Code", "Cursor": return method
+        case "resources/read": return L("读取资料","Reading content")
+        default: break
+        }
+        switch tool {
+        case "idia_redact": return L("文本检查","Text review")
+        case "idia_read_file", "idia_case_read": return L("读取文件","File read")
+        case "idia_case_edit": return L("编辑文件","File edit")
+        default: return direction == "response" ? L("AI 返回的内容","AI response") : L("AI 操作","AI action")
+        }
+    }
+    var summary: String {
+        let result: String
+        switch decision {
+        case "sanitize": result = L("已隐藏 \(count) 处敏感信息","Redacted \(count) sensitive items")
+        case "allow": result = L("已允许","Allowed")
+        case "ask": result = L("已请求确认","Confirmation requested")
+        case "deny": result = count > 0 ? L("已拦截，发现 \(count) 处敏感信息","Blocked · \(count) sensitive items") : L("已拦截","Blocked")
+        case "error": result = L("检查未完成","Check incomplete")
+        default: result = L("结果未知","Outcome unknown")
+        }
+        return source + "  ·  " + result
+    }
     var localTime: String {
         guard let date = ISO8601DateFormatter().date(from: timestamp) else { return "—" }
         let format = DateFormatter()
@@ -72,7 +98,8 @@ struct GatewayView: View {
     @EnvironmentObject private var folders: AgentFolders
     @State private var section = 0
     @State private var latestMatch: Event?
-    @State private var customize = false
+    @State private var settingsOpen = false
+    @State private var showAdvanced = false
     @AppStorage("mcpRoot") var root = ""
     @AppStorage("mcpType") var mode = 0
     @AppStorage("mcpAskFiles") var confirm = true
@@ -126,60 +153,117 @@ struct GatewayView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Header(Route.gateway.title, L("内置规则在本机识别电话、邮箱、证件号和密钥等信息。无需编写专用提示词。","Built-in checks detect phone numbers, emails, IDs and credentials locally. No special prompt needed."))
+        VStack(alignment: .leading, spacing: 22) {
+            HStack(alignment: .center, spacing: 16) {
+                Header(Route.gateway.title, L("在本机检查敏感信息，照常使用你的 AI 应用。","IDIA checks for sensitive details locally as you use your AI apps."))
+                Button { showAdvanced = false; settingsOpen = true } label: {
+                    Label(L("防护设置","Protection settings"), systemImage: "slider.horizontal.3")
+                }.buttonStyle(CTA()).fixedSize()
+            }
             Picker(L("防护页面","Protection view"), selection: $section) {
-                Text(L("自动防护","Automatic protection")).tag(0)
-                Text(L("接入与文件夹","Connections")).tag(1)
-                Text(L("高级设置","Advanced")).tag(2)
-            }.pickerStyle(.segmented).controlSize(.large).labelsHidden().frame(maxWidth: 520)
+                Text(L("概览","Overview")).tag(0)
+                Text(L("安全文件夹","Safe folders")).tag(1)
+                Text(L("防护记录","Activity")).tag(2)
+            }.pickerStyle(.segmented).controlSize(.large).labelsHidden().frame(maxWidth: 402)
             FolderApprovals()
             switch section {
-            case 1: AgentConnections(section: $section)
-            case 2: advanced
+            case 1: SafeFolders()
+            case 2: friendlyActivity
             default:
-                if let latestMatch { receipt(latestMatch) }
-                AutomaticProtection()
-                DisclosureGroup(isExpanded: $customize) {
-                    PrivacyRules(section: $section).padding(.top, 12)
-                } label: {
-                    Text(L("自定义文件与工具规则","Customize file and tool rules")).font(.system(size: 14, weight: .medium))
-                }.padding(.horizontal, 4)
-                activity
+                if !folders.error.isEmpty {
+                    Button { section = 1 } label: {
+                        Label(folders.error, systemImage: "exclamationmark.triangle").foregroundStyle(Color.mauve)
+                    }.buttonStyle(.plain)
+                }
+                if let latestMatch, w.guardHit != 0 { receipt(latestMatch) }
+                AutomaticProtection(openOptions: { showAdvanced = false; settingsOpen = true })
+                if let latestMatch, w.guardHit == 0 { receipt(latestMatch) }
             }
         }
+        .sheet(isPresented: $settingsOpen) { preferences }
         .onAppear { refresh() }
         .onChange(of: w.guardHit) { _, _ in section = 0; refresh() }
+        .onChange(of: section) { _, _ in refresh() }
         .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
-            if section == 0 { refresh() }
+            if section != 1 || settingsOpen { refresh() }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
     }
 
-    private func receipt(_ event: Event) -> some View {
-        let style = event.outcome
-        return HStack(spacing: 16) {
-            Image(systemName: style.icon).font(.system(size: 22, weight: .medium)).foregroundStyle(style.tone)
-                .frame(width: 47, height: 47).background(style.tone.opacity(0.1), in: Circle()).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L("最近一次命中","Latest match")).font(.system(size: 13, weight: .medium)).foregroundStyle(Color.secondaryInk)
-                Text(verbatim: event.tool.isEmpty ? event.method : event.tool).font(.system(size: 16, weight: .semibold, design: .monospaced))
-                    .lineLimit(1).truncationMode(.middle)
+    private var preferences: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(L("防护设置","Protection settings")).font(.system(size: 21, weight: .semibold)).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button(L("完成","Done")) { settingsOpen = false }.buttonStyle(CTA()).keyboardShortcut(.cancelAction)
+            }.padding(.horizontal, 26).padding(.vertical, 18)
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 17) {
+                    PrivacyRules { settingsOpen = false; w.route = .tags }
+                    Text(L("上述规则用于安全文件夹和经过 IDIA 的工具。发送前检查发现敏感信息时会阻止提交。输入提醒只会提醒你。","These choices apply to safe folders and tools routed through IDIA. Pre-submit checks block sensitive content. Draft alerts only notify you.")).small()
+                    Divider()
+                    DisclosureGroup(isExpanded: $showAdvanced) {
+                        advanced.padding(.top, 16)
+                    } label: {
+                        Text(L("高级设置","Advanced")).font(.system(size: 15, weight: .medium))
+                    }
+                }.padding(26)
             }
-            Spacer(minLength: 6)
-            VStack(alignment: .trailing, spacing: 5) {
-                Text(style.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(style.tone)
-                Text(event.localTime).font(.system(size: 12, design: .monospaced)).foregroundStyle(Color.secondaryInk)
-            }.fixedSize()
-            Divider().frame(height: 35)
-            Text(String(event.count)).font(.system(size: 36, weight: .medium, design: .rounded)).monospacedDigit().foregroundStyle(style.tone)
-                .accessibilityLabel(L("命中 \(event.count) 处","\(event.count) matches"))
-        }.panel(18).accessibilityElement(children: .combine)
+        }.frame(width: 756, height: 550).foregroundStyle(Color.ink).background(Color.canvas)
+    }
+
+    private func receipt(_ event: Event) -> some View {
+        Button { section = 2 } label: {
+            HStack(spacing: 14) {
+                resultIcon(event)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(L("最近一次防护","Last protection event")).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.secondaryInk)
+                    Text(event.summary).font(.system(size: 15, weight: .medium))
+                }
+                Spacer(minLength: 8)
+                Text(event.localTime).font(.system(size: 12)).foregroundStyle(Color.secondaryInk)
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .medium)).foregroundStyle(Color.secondaryInk)
+            }.padding(.horizontal, 3).frame(minHeight: 63).contentShape(Rectangle())
+        }.buttonStyle(SurfaceAction()).accessibilityHint(L("查看防护记录","View activity"))
+    }
+
+    private func resultIcon(_ event: Event) -> some View {
+        let style = event.outcome
+        return Image(systemName: style.icon).font(.system(size: 16, weight: .medium)).foregroundStyle(style.tone)
+            .frame(width: 37, height: 37).background(style.tone.opacity(0.11), in: Circle()).accessibilityHidden(true)
+    }
+
+    private var friendlyActivity: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                ConnectionTitle(L("最近的检查","Recent checks"))
+                Spacer()
+                Button { refresh() } label: { Label(L("刷新","Refresh"), systemImage: "arrow.clockwise") }
+                    .buttonStyle(.plain).foregroundStyle(Color.iris)
+            }
+            let visible = events.filter { !["initialize", "ping", "server/discover"].contains($0.method) }
+            if visible.isEmpty {
+                Text(L("还没有检查记录。文件和已连接应用的检查结果会显示在这里。","No checks yet. Results for files and connected apps will appear here.")).small().padding(.vertical, 16)
+            } else {
+                ForEach(Array(visible.enumerated()), id: \.offset) { _, event in
+                    Divider()
+                    HStack(spacing: 13) {
+                        resultIcon(event)
+                        Text(event.summary).font(.system(size: 14, weight: .medium))
+                        Spacer(minLength: 4)
+                        Text(event.localTime).font(.system(size: 12.5)).foregroundStyle(Color.secondaryInk)
+                    }.frame(minHeight: 43).accessibilityElement(children: .combine)
+                }
+            }
+            Text(L("记录保存在本机，不含正文。输入提醒不会留下记录。","Activity stays on this Mac without the original text. Draft alerts are not logged.")).small()
+        }.panel()
     }
 
     private var advanced: some View {
         VStack(alignment: .leading, spacing: 24) {
             diagnostics
+            ProjectChecks()
             VStack(alignment: .leading, spacing: 19) {
                 HStack(spacing: 16) {
                     ConnectionTitle(L("接入方式","Connection"))
@@ -352,7 +436,7 @@ struct GatewayView: View {
     private var activity: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                ConnectionTitle(L("防护记录","Protection activity"))
+                ConnectionTitle(L("技术记录","Technical log"))
                 Spacer()
                 Button { refresh() } label: { Label(L("刷新","Refresh"), systemImage: "arrow.clockwise") }
                     .buttonStyle(.plain).foregroundStyle(Color.iris).frame(minHeight: 32)
@@ -444,185 +528,6 @@ struct GatewayView: View {
             } catch {
                 failed = true
                 result = L("请检查网关程序、日志目录和标签规则后重试。","Check the gateway executable, log directory and custom rules, then retry.")
-            }
-        }
-    }
-}
-
-struct BrowserView: View {
-    @EnvironmentObject var w: Workspace
-    @State private var browser = "chrome"
-    @State private var preparing = false
-    @State private var filesFound = false
-    @State private var safariEnabled: Bool?
-    @State private var setupFailed = false
-    private let safariID = "cc.idia.iora.mac.Safari"
-    private let browsers = ["Chrome", "Edge", "Opera", "Firefox", "Safari"]
-    private var location: URL { RuleStore.folder.appendingPathComponent("Browser/" + browser) }
-    private var address: String { browser == "firefox" ? "about:debugging#/runtime/this-firefox" : browser + "://extensions/" }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            Header(Route.browser.title, L("在 Grok、Claude、ChatGPT 等已授权网页，检查发送、粘贴、拖放和附件操作。","Review sends, pastes, drops and attachments on authorized sites like Grok, Claude and ChatGPT."))
-            Picker(L("浏览器","Browser"), selection: $browser) {
-                ForEach(browsers, id: \.self) { Text($0).tag($0.lowercased()) }
-            }.pickerStyle(.segmented).labelsHidden().controlSize(.large).disabled(preparing)
-            VStack(alignment: .leading, spacing: 22) {
-                if browser == "safari" {
-                    safariSetup
-                } else {
-                    extensionSetup
-                    ConnectionDivider()
-                    loadExtension
-                }
-                ConnectionDivider()
-                verifyConnection
-            }.panel()
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "info.circle").foregroundStyle(Color.secondaryInk).padding(.top, 1)
-                Text(L("连接成功只说明本机通信可用。不同网站的编辑器和权限会影响拦截。确认附件后，网站可能立即上传文件，请先核对脱敏结果。",
-                       "A successful check confirms local communication. Site permissions and editors affect coverage. Review attachments before approving them, as upload may start immediately.")).small()
-            }
-        }
-        .onAppear { inspectSetup() }
-        .onChange(of: browser) { _, _ in
-            setupFailed = false
-            inspectSetup()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if !preparing { inspectSetup() }
-        }
-    }
-
-    private func step<Content: View>(_ index: Int, @ViewBuilder content: () -> Content) -> some View {
-        HStack(alignment: .top, spacing: 16) {
-            Text("0\(index)").font(.system(size: 14, weight: .medium, design: .monospaced))
-                .foregroundStyle(Color.iris).frame(width: 26, height: 22, alignment: .leading).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 11) { content() }
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private var extensionSetup: some View {
-        step(1) {
-            HStack(alignment: .top, spacing: 18) {
-                VStack(alignment: .leading, spacing: 7) {
-                    ConnectionTitle(L("准备浏览器扩展","Prepare the extension"))
-                    Text(L("注册本机通信程序并生成恢复公钥。私钥留在 IDIA，浏览器无法解密备份。",
-                           "Register the local host and prepare a recovery public key. The browser cannot decrypt backups.")).small()
-                }
-                Spacer(minLength: 0)
-                Button { setup() } label: {
-                    HStack(spacing: 7) {
-                        if preparing { ProgressView().controlSize(.small) }
-                        Text(preparing ? L("准备中","Preparing…") : filesFound ? L("重新准备","Prepare again") : L("准备扩展","Set up extension"))
-                    }
-                }.buttonStyle(CTA(primary: !filesFound)).disabled(preparing).fixedSize()
-            }
-            if setupFailed {
-                Label(L("准备失败，请检查应用位置和钥匙串权限后重试。","Setup failed. Check the app location and Keychain access, then retry."),
-                      systemImage: "exclamationmark.triangle")
-                    .font(.system(size: 13)).foregroundStyle(Color.mauve)
-            } else if filesFound {
-                Label(L("已找到扩展文件，请在浏览器中加载。","Extension files found. Load them in your browser."),
-                      systemImage: "checkmark.circle").font(.system(size: 13, weight: .medium)).foregroundStyle(Color.greenInk)
-            }
-            HStack(spacing: 15) {
-                Button {
-                    if !NSWorkspace.shared.open(location) { w.notice(L("请先准备扩展。","Set up the extension first.")) }
-                } label: { Label(L("显示文件夹","Show folder"), systemImage: "folder") }
-                    .buttonStyle(.plain).foregroundStyle(Color.iris).disabled(!filesFound).help(location.path)
-                Button { w.copy(location.path) } label: { Label(L("复制路径","Copy path"), systemImage: "doc.on.doc") }
-                    .buttonStyle(.plain).foregroundStyle(Color.iris).help(location.path)
-            }.font(.system(size: 13, weight: .medium)).frame(minHeight: 25)
-        }
-    }
-
-    private var loadExtension: some View {
-        step(2) {
-            ConnectionTitle(L("在浏览器中加载","Load in the browser"))
-            Text(browser == "firefox"
-                 ? L("打开下方地址，选择「临时载入附加组件」，再选中扩展目录里的 manifest.json。每次重启 Firefox 后需要重新加载。",
-                     "Open this address, choose Load Temporary Add-on and select manifest.json in the extension folder. Repeat after restarting Firefox.")
-                 : L("打开下方地址，启用开发者模式，选择「加载已解压的扩展程序」，再选中上一步的文件夹。",
-                     "Open this address, enable Developer mode, choose Load unpacked and select the folder from step 1.")).small()
-            HStack(spacing: 12) {
-                Text(verbatim: address).font(.system(size: 13, design: .monospaced)).textSelection(.enabled)
-                Spacer(minLength: 8)
-                Button { w.copy(address) } label: {
-                    Label(L("复制地址","Copy address"), systemImage: "doc.on.doc").font(.system(size: 13, weight: .medium))
-                }.buttonStyle(.plain).foregroundStyle(Color.iris).fixedSize()
-            }.padding(.horizontal, 14).frame(minHeight: 43)
-                .background(Color.canvas, in: RoundedRectangle(cornerRadius: 8))
-        }
-    }
-
-    private var safariSetup: some View {
-        step(1) {
-            HStack(spacing: 18) {
-                ConnectionTitle(L("启用 Safari 扩展","Enable the Safari extension"))
-                Spacer(minLength: 0)
-                if let enabled = safariEnabled {
-                    Label(enabled ? L("已启用","Enabled") : L("未启用","Disabled"),
-                          systemImage: enabled ? "checkmark.circle" : "minus.circle")
-                        .foregroundStyle(enabled ? Color.greenInk : Color.secondaryInk)
-                        .font(.system(size: 13, weight: .medium))
-                }
-            }
-            Text(L("在 Safari 的「扩展」中启用 IDIA by IORA，并允许访问要保护的网站。本机开发签名可能限制扩展加载。",
-                   "Enable IDIA by IORA in Safari Extensions and grant access to the sites you use. A local development signature may limit loading.")).small()
-            Button(L("打开 Safari 扩展设置","Open Safari extension settings")) {
-                SFSafariApplication.showPreferencesForExtension(withIdentifier: safariID) { error in
-                    if let error { Task { @MainActor in w.notice(error.localizedDescription) } }
-                }
-            }.buttonStyle(CTA(primary: true))
-            Text(L("Safari 使用独立词库，附件不包含加密恢复数据。","Safari uses a separate rule store. Its attachments omit encrypted recovery data.")).small()
-        }
-    }
-
-    private var verifyConnection: some View {
-        step(browser == "safari" ? 2 : 3) {
-            ConnectionTitle(L("检查连接","Check the connection"))
-            Text(L("在浏览器工具栏打开 IDIA，点击「检查连接」。刷新聊天页面后，用虚构邮箱测试草稿审查。",
-                   "Open IDIA in the browser toolbar and choose Check connection. Reload the chat page and test a draft with a fictional email.")).small()
-            HStack(spacing: 16) {
-                Text(verbatim: "alex@example.com").font(.system(size: 13, design: .monospaced)).textSelection(.enabled)
-                Button { w.copy("alex@example.com") } label: {
-                    Label(L("复制示例","Copy sample"), systemImage: "doc.on.doc")
-                }.buttonStyle(.plain).foregroundStyle(Color.iris).font(.system(size: 13, weight: .medium))
-            }.frame(minHeight: 24)
-        }
-    }
-
-    private func inspectSetup() {
-        if browser == "safari" {
-            safariEnabled = nil
-            SFSafariExtensionManager.getStateOfSafariExtension(withIdentifier: safariID) { state, _ in
-                let enabled = state?.isEnabled
-                Task { @MainActor in safariEnabled = enabled }
-            }
-        } else {
-            filesFound = FileManager.default.fileExists(atPath: location.appendingPathComponent("manifest.json").path)
-        }
-    }
-
-    private func setup() {
-        guard let script = Bundle.main.resourceURL?.appendingPathComponent("Browser/setup.zsh") else {
-            setupFailed = true
-            return
-        }
-        preparing = true
-        setupFailed = false
-        let args = [script.path, browser, tool("idia-host").path]
-        Task {
-            defer { preparing = false; inspectSetup() }
-            do {
-                try Recovery.prepareBrowserKey()
-                _ = try await Task.detached { try invoke(URL(fileURLWithPath: "/bin/zsh"), args) }.value
-                w.notice(L("已准备完成，请在浏览器中加载扩展。","Files prepared. Load the extension in your browser."))
-            } catch {
-                setupFailed = true
-                w.notice(error.localizedDescription)
             }
         }
     }

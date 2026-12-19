@@ -127,7 +127,7 @@ struct Shell: View {
             link(.home)
             heading(L("工作区","Workspace"),short)
             ForEach([Route.text,.files,.restore,.tags]) { link($0) }
-            heading(L("连接与保护","Connections"),short)
+            heading(L("隐私保护","Protection"),short)
             ForEach([Route.gateway,.browser,.desktop]) { link($0) }
             Spacer(minLength:12)
             link(.settings)
@@ -185,7 +185,7 @@ private struct Switcher:View {
     private var matches:[Route] {
         let term = query.trimmingCharacters(in:.whitespacesAndNewlines)
         let aliases = ["overview home 隐私 总览","text 文本 脱敏 paste","doc pdf scan 文件","restore 解密 还原",
-                       "tag 词库 标签","gateway MCP agent 网关","browser 浏览器","desktop 桌面","preferences settings 设置"]
+                       "tag 词库 标签","gateway MCP agent 网关 代理 保护 防护 AI 记录 文件夹","browser 浏览器","desktop 桌面 应用 授权","preferences settings 设置"]
         return Route.allCases.filter { term.isEmpty || ("\($0.title) \(aliases[$0.id])").localizedCaseInsensitiveContains(term) }
     }
     var body:some View {
