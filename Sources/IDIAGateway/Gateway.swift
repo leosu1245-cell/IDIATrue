@@ -28,6 +28,7 @@ private struct Request {
 
 final class Gateway {
     private let policy: Policy
+    private let ui: GuardInteraction
     private let audit: Audit
     private let folder: LocalFolder?
     private let client = Reader(.standardInput)
@@ -37,7 +38,8 @@ final class Gateway {
     private enum Stage { case new, initializing, initialized, ready }
     private var stage = Stage.new
 
-    init(_ policy: Policy) throws {
+    init(_ policy: Policy, ui: GuardInteraction = .desktop) throws {
+        self.ui = ui
         self.policy = policy
         audit = try Audit(policy.audit)
         folder = try policy.root.map(LocalFolder.init)
@@ -78,22 +80,26 @@ final class Gateway {
         return list.filter { policy.permits($0["name"] as? String ?? "") }
     }
 
-    private func local(_ request: Request, _ arguments: Object, _ engine: ScannerEngine, _ inputCount: Int) throws {
-        guard arguments.count == 1 else { throw GateError.invalid }
+    private func local(_ request: Request, _ arguments: Object, inspection: inout Inspection?) throws {
+        guard arguments.count == 1, let input = inspection else { throw GateError.invalid }
         let sanitized: String
-        var count = inputCount
         switch request.tool {
         case "idia_redact":
             guard let text = arguments["text"] as? String else { throw GateError.invalid }
-            sanitized = text
+            sanitized = text // already authorized and redacted on the request side
         case "idia_read_file":
             guard let path = arguments["path"] as? String, let folder else { throw GateError.denied }
-            var filter = Filter(engine)
-            sanitized = try filter.text(folder.read(path))
-            count += filter.count
+            let contents = try folder.read(path)
+            let output = try Inspection(scanner(), response: true)
+            inspection = output
+            sanitized = try output.filter.text(contents)
+            try output.authorize(method: request.method, tool: request.tool, sanitized: ["text": sanitized],
+                                 policy: policy, audit: audit, ui: ui)
         default: throw GateError.denied
         }
-        try audit.record(request.method, request.tool, count > 0 ? "sanitize" : "allow", count, response: true)
+        let count = inspection?.count ?? input.count
+        try audit.record(request.method, request.tool, count > 0 ? "sanitize" : "allow", count,
+                         response: inspection?.response ?? false)
         try request.reply(["content": [["type": "text", "text": sanitized]]])
     }
 
@@ -135,6 +141,8 @@ final class Gateway {
         let meta = params["_meta"] as? Object
         let modern = meta?[versionKey] != nil
         var request = Request(id: id, method: method, modern: modern)
+        var inspection: Inspection?
+        defer { inspection?.notify(ui) }
         do {
             guard frame["params"] == nil || frame["params"] is Object else { throw GateError.invalid }
             if modern {
@@ -164,23 +172,27 @@ final class Gateway {
             }
             guard modern || stage == .ready else { throw GateError.invalid }
             let engine = try scanner()
-            var filter = Filter(engine)
+            let input = try Inspection(engine, response: false)
+            inspection = input
             var safe = Object()
             switch method {
             case "tools/list", "resources/list":
                 if method == "resources/list" && policy.prefixes.isEmpty { throw GateError.denied }
                 if let cursor = params["cursor"] {
-                    guard let text = cursor as? String, text.utf8.count <= 4096, engine.scan(text).isEmpty else { throw GateError.denied }
+                    guard let text = cursor as? String, text.utf8.count <= 4096 else { throw GateError.denied }
+                    try input.filter.requireUnchanged(text)
                     safe["cursor"] = text
                 }
                 if child == nil { try request.reply(["tools": toolList()]); return }
             case "resources/read":
-                guard let uri = params["uri"] as? String, policy.permitsURI(uri, scanner: engine) else { throw GateError.denied }
+                guard let uri = params["uri"] as? String, uri.utf8.count <= 4096 else { throw GateError.denied }
+                try input.filter.requireUnchanged(uri)
+                guard policy.permitsURI(uri, scanner: engine) else { throw GateError.denied }
                 request.uri = uri
                 safe["uri"] = uri
             case "tools/call":
-                guard let name = params["name"] as? String, policy.permits(name),
-                      child == nil || engine.scan(name).isEmpty else { throw GateError.denied }
+                guard let name = params["name"] as? String, policy.permits(name) else { throw GateError.denied }
+                if child != nil { try input.filter.requireUnchanged(name) }
                 request.tool = name
                 guard params["arguments"] == nil || params["arguments"] is Object else { throw GateError.invalid }
                 let arguments = params["arguments"] as? Object ?? [:]
@@ -188,29 +200,26 @@ final class Gateway {
                 if child == nil {
                     let field = name == "idia_redact" ? "text" : "path"
                     guard arguments.count == 1, let value = arguments[field] as? String else { throw GateError.invalid }
-                    clean = [field: try filter.text(value)]
+                    clean = [field: try input.filter.text(value)]
                 } else {
-                    guard let safeArguments = try filter.clean(arguments) as? Object else { throw GateError.denied }
+                    guard let safeArguments = try input.filter.clean(arguments) as? Object else { throw GateError.denied }
                     clean = safeArguments
                 }
-                if child == nil && name == "idia_read_file" && filter.count != 0 { throw GateError.denied }
-                if policy.ask.contains(name) {
-                    try audit.record(method, request.tool, "ask", filter.count)
-                    guard policy.confirm(name, sanitized: clean, count: filter.count) else { throw GateError.denied }
-                }
+                if child == nil && name == "idia_read_file" && input.count != 0 { throw GateError.denied }
+                try input.authorize(method: method, tool: name, sanitized: clean, policy: policy, audit: audit, ui: ui)
                 safe = ["name": name, "arguments": clean]
                 if child == nil {
-                    try local(request, clean, engine, filter.count)
+                    try local(request, clean, inspection: &inspection)
                     return
                 }
             default: throw GateError.unsupported
             }
-            try audit.record(method, request.tool, filter.count > 0 ? "sanitize" : "allow", filter.count)
+            try audit.record(method, request.tool, input.count > 0 ? "sanitize" : "allow", input.count)
             try forward(request, params: safe)
         } catch GateError.transport { throw GateError.transport }
           catch GateError.audit { throw GateError.audit }
           catch {
-            try audit.record(method, request.tool, "deny")
+            try audit.record(method, request.tool, "deny", inspection?.count ?? 0, response: inspection?.response ?? false)
             switch error {
             case GateError.unsupported: try sendFrame(failure(id, -32601, "Method not available through IDIA"))
             case GateError.invalid: try sendFrame(failure(id, -32602, "Invalid parameters or handshake"))
@@ -238,6 +247,8 @@ final class Gateway {
             return
         }
         guard let raw = frame["result"] as? Object else { throw GateError.transport }
+        var inspection: Inspection?
+        defer { inspection?.notify(ui) }
         do {
             if request.method == "initialize" || request.method == "server/discover" {
                 guard let capabilities = raw["capabilities"] as? Object else { throw GateError.invalid }
@@ -250,15 +261,18 @@ final class Gateway {
                 }
                 return
             }
-            var filter = Filter(try scanner())
-            let result = try filter.result(raw, method: request.method, policy: policy, uri: request.uri)
-            try audit.record(request.method, request.tool, filter.count > 0 ? "sanitize" : "allow", filter.count, response: true)
+            let output = try Inspection(scanner(), response: true)
+            inspection = output
+            let result = try output.filter.result(raw, method: request.method, policy: policy, uri: request.uri)
+            try output.authorize(method: request.method, tool: request.tool, sanitized: result,
+                                 policy: policy, audit: audit, ui: ui)
+            try audit.record(request.method, request.tool, output.count > 0 ? "sanitize" : "allow", output.count, response: true)
             try request.reply(result)
         } catch GateError.transport { throw GateError.transport }
           catch GateError.audit { throw GateError.audit }
           catch {
             if request.method == "initialize" { stage = .new }
-            try audit.record(request.method, request.tool, "deny", response: true)
+            try audit.record(request.method, request.tool, "deny", inspection?.count ?? 0, response: true)
             try sendFrame(failure(request.id, -33003, "IDIA blocked an uninspectable or out-of-scope result."))
         }
     }

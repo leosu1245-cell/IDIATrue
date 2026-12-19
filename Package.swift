@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .executable(name:"IDIA", targets:["IDIA"]),
         .executable(name:"idia-host", targets:["IDIAHost"]),
+        .executable(name:"idia-hook", targets:["IDIAHook"]),
         .executable(name:"idia-mcp", targets:["IDIAGateway"]),
         .library(name:"IDIACore", targets:["IDIACore"]),
         .library(name:"IDIAFiles", targets:["IDIAFiles"])
@@ -16,6 +17,7 @@ let package = Package(
         .target(name:"IDIAFiles",dependencies:["IDIACore"]),
         .executableTarget(name:"IDIA",dependencies:["IDIACore","IDIAFiles"]),
         .executableTarget(name:"IDIAHost",dependencies:["IDIACore","IDIAFiles"]),
+        .executableTarget(name:"IDIAHook",dependencies:["IDIACore"]),
         .executableTarget(name:"IDIAGateway",dependencies:["IDIACore"]),
         .testTarget(name:"IDIACoreTests",dependencies:["IDIACore"]),
         .testTarget(name:"IDIAFilesTests",dependencies:["IDIACore","IDIAFiles"])

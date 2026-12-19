@@ -23,6 +23,8 @@ This branch contains an independently implemented SwiftUI client. You can keep i
 
 ## Connect tools
 
+In the 2.2 source preview, open **Agent privacy** with ⌘6. Choose Redact, Ask me or Block for MCP calls and protected folders. Turn on **Open IDIA on a match** to see the latest decision. Project hooks for Codex block matched prompts and supported tool inputs after client review. The download above is the previous 2.1 preview.
+
 | Feature | Setup and scope |
 | --- | --- |
 | [Agent gateway](GATEWAY.md) | The stdio MCP gateway checks requests and responses routed through IDIA. Start with the [text-only configuration](Examples/IDIA-text.json). A dedicated folder enables optional scoped reads. Direct connections, built-in terminal access and other network traffic remain outside its scope. |
@@ -41,6 +43,9 @@ Open **IDIA.xcodeproj** and run the shared **IDIA** scheme, or use Xcode's comma
 /bin/zsh Scripts/build.zsh
 IDIA_TEST_VISION=1 swift test
 python3 Scripts/test-gateway.py .build/release/idia-mcp
+python3 Scripts/test-agent-guard.py
+python3 Scripts/test-codex-hook.py .build/release/idia-hook
+/bin/zsh Scripts/test-inbox.zsh
 node Scripts/test-browser.cjs .build/release/idia-host
 ```
 

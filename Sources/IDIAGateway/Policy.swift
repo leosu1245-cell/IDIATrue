@@ -103,10 +103,21 @@ struct Policy {
         Self.safeURI(uri) && prefixes.contains(where: { uri.hasPrefix($0) }) && scanner.scan(uri).isEmpty
     }
 
-    func confirm(_ name: String, sanitized: Object, count: Int) -> Bool {
-        guard ask.contains(name) else { return true }
+    func confirm(_ name: String, sanitized: Object, count: Int, response: Bool) -> Bool {
+        // A closed or cancelled call, locked session or background agent without
+        // a graphical console must never turn into implicit consent.
+        func canPresent() -> Bool {
+            var input = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0)
+            guard poll(&input, 1, 0) == 0, Thread.isMainThread,
+                  let session = CGSessionCopyCurrentDictionary() as? [String: Any],
+                  session[kCGSessionOnConsoleKey as String] as? Bool == true,
+                  session[kCGSessionLoginDoneKey as String] as? Bool == true,
+                  session["CGSSessionScreenIsLocked"] as? Bool != true else { return false }
+            return true
+        }
+        guard canPresent() else { return false }
         guard let data = try? JSONSerialization.data(withJSONObject: sanitized, options: [.sortedKeys, .withoutEscapingSlashes]),
-              let preview = String(data: data, encoding: .utf8), preview.count <= 1200 else { return false }
+              let preview = String(data: data, encoding: .utf8), response || preview.count <= 1200 else { return false }
         // The user sees only the exact sanitized arguments and a locally configured endpoint.
         guard preview.unicodeScalars.allSatisfy({ $0.properties.generalCategory != .format }) else { return false }
         let app = NSApplication.shared
@@ -114,9 +125,12 @@ struct Policy {
         app.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "IDIA · 确认本次工具调用？"
+        alert.messageText = response ? "IDIA · 允许将脱敏结果返回给 Agent？" : "IDIA · 确认本次工具调用？"
         let destination = server.first ?? (name == "idia_read_file" ? root : nil) ?? "IDIA 本地工具"
-        alert.informativeText = "目标  \(destination)\n工具  \(name)\n已脱敏 \(count) 处。请核对参数，执行后可能无法撤销。30 秒未确认将拒绝。\n\n\(preview)"
+        let source = response ? "结果来源" : "调用目标"
+        let detail = response ? "只会交付脱敏后的结果。" : "请核对参数，执行后可能无法撤销。"
+        let shown = preview.count > 1200 ? String(preview.prefix(1000)) + "\n…（仅显示部分脱敏结果）" : preview
+        alert.informativeText = "\(source)  \(destination)\n工具  \(name)\n已脱敏 \(count) 处。\(detail)30 秒未确认将拒绝。\n\n\(shown)"
         alert.addButton(withTitle: "拒绝")
         alert.addButton(withTitle: "仅允许本次")
         let deadline = ProcessInfo.processInfo.systemUptime + 30
@@ -129,7 +143,7 @@ struct Policy {
         }
         RunLoop.main.add(timer, forMode: .modalPanel)
         defer { timer.invalidate() }
-        return alert.runModal() == .alertSecondButtonReturn && ProcessInfo.processInfo.systemUptime < deadline
+        return alert.runModal() == .alertSecondButtonReturn && ProcessInfo.processInfo.systemUptime < deadline && canPresent()
     }
 }
 

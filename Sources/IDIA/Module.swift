@@ -6,12 +6,13 @@ import CryptoKit
 @main struct IDIAApp: App {
     @StateObject private var work = Workspace()
     @StateObject private var desktop = DesktopWatcher()
+    @StateObject private var folders = AgentFolders()
     @AppStorage("theme") private var theme = "night"
     @AppStorage("language") private var language = "zh-Hans"
     @Environment(\.openWindow) private var openWindow
     var body: some Scene {
         Window("IDIA by IORA",id:"workspace") {
-            Shell().environmentObject(work).environmentObject(desktop).id(language)
+            Shell().environmentObject(work).environmentObject(desktop).environmentObject(folders).id(language)
                 .preferredColorScheme(theme == "night" ? .dark : theme == "day" ? .light : nil)
                 .onAppear {
                     NSApp.setActivationPolicy(.regular)
@@ -19,6 +20,11 @@ import CryptoKit
 
                     desktop.start()
                 }
+                .onOpenURL { url in
+                    guard url.absoluteString == "idia-iora://agent-guard" else { return }
+                    showGuard()
+                }
+                .onChange(of: folders.attention) { _, _ in showGuard() }
                 .onReceive(NotificationCenter.default.publisher(for:NSApplication.willTerminateNotification)) { _ in work.preview.clear() }
                 .onDisappear { work.lock() }
         }.windowStyle(.hiddenTitleBar).defaultSize(width:1170,height:818)
@@ -46,6 +52,11 @@ import CryptoKit
             Divider()
             Button(L("退出 IDIA","Quit IDIA")) { NSApp.terminate(nil) }.keyboardShortcut("q")
         }
+    }
+    private func showGuard() {
+        work.guardHit += 1
+        show(.gateway)
+        NSApp.windows.first(where: { $0.identifier?.rawValue == "workspace" })?.makeKeyAndOrderFront(nil)
     }
     private func show(_ route:Route) {
         work.route = route

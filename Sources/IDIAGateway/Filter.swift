@@ -19,7 +19,7 @@ struct Filter {
 
     // If joining adjacent text parts would reveal a new identifier, no one part
     // is safe to forward independently. Reject instead of redistributing tokens.
-    private func checkBoundaries(_ parts: [String]) throws {
+    private mutating func checkBoundaries(_ parts: [String]) throws {
         guard parts.count > 1 else { return }
         guard parts.reduce(0, { $0 + $1.utf8.count }) <= 1_048_576 else { throw GateError.denied }
         var boundaries = [Int]()
@@ -31,8 +31,19 @@ struct Filter {
         var index = 0
         for hit in scanner.scan(parts.joined()) {
             while index < boundaries.count && boundaries[index] <= hit.range.location { index += 1 }
-            if index < boundaries.count && boundaries[index] < NSMaxRange(hit.range) { throw GateError.denied }
+            if index < boundaries.count && boundaries[index] < NSMaxRange(hit.range) {
+                count += 1
+                throw GateError.denied
+            }
         }
+    }
+
+    // Keys, addresses and cursors cannot safely be rewritten. Count the actual
+    // hits before rejecting them so that the denial is visible in the audit.
+    mutating func requireUnchanged(_ value: String) throws {
+        let hits = scanner.scan(value)
+        count += hits.count
+        if !hits.isEmpty { throw GateError.denied }
     }
 
     mutating func text(_ value: String, depth: Int = 0) throws -> String {
@@ -68,7 +79,8 @@ struct Filter {
             }
             var output = Object()
             for (key, element) in data {
-                guard key.utf8.count <= 512, scanner.scan(key).isEmpty else { throw GateError.denied }
+                guard key.utf8.count <= 512 else { throw GateError.denied }
+                try requireUnchanged(key)
                 let normalized = key.lowercased().filter { $0.isLetter || $0.isNumber }
                 if schema && ["examples", "default", "$comment"].contains(key) { continue }
                 if schema && ["$ref", "$dynamicRef"].contains(key),
@@ -149,7 +161,8 @@ struct Filter {
         default: throw GateError.unsupported
         }
         if method.hasSuffix("/list"), let cursor = raw["nextCursor"] as? String {
-            guard cursor.utf8.count <= 4096, scanner.scan(cursor).isEmpty else { throw GateError.denied }
+            guard cursor.utf8.count <= 4096 else { throw GateError.denied }
+            try requireUnchanged(cursor)
             output["nextCursor"] = cursor
         }
         return output

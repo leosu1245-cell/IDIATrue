@@ -22,7 +22,7 @@ cp -RX Resources/Studio "$app/Contents/Resources/"
 swift Scripts/Icon.swift "$stage/AppIcon.iconset"
 iconutil --convert icns "$stage/AppIcon.iconset" -o "$app/Contents/Resources/AppIcon.icns"
 cp -RX Browser/WebExtension Browser/setup.zsh "$app/Contents/Resources/Browser/"
-for component in IDIA idia-host idia-mcp; do
+for component in IDIA idia-host idia-mcp idia-hook; do
     cp -X "$bin/$component" "$app/Contents/MacOS/$component"
     # Strip local linker records from the packaged copy before signing.
     /usr/bin/strip -S -x "$app/Contents/MacOS/$component"

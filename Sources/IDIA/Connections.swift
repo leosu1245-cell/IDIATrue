@@ -6,10 +6,13 @@ private func tool(_ name:String) -> URL {
     (Bundle.main.executableURL ?? Bundle.main.bundleURL).deletingLastPathComponent().appendingPathComponent(name)
 }
 
-private func invoke(_ binary:URL,_ args:[String],input:Data? = nil) throws -> Data {
+private func invoke(_ binary:URL,_ args:[String],input:Data? = nil, isolatedHome:URL? = nil) throws -> Data {
     let child = Process(), output = Pipe(), pipe = Pipe()
     child.executableURL = binary
     child.arguments = args
+    if let isolatedHome {
+        child.environment = ProcessInfo.processInfo.environment.merging(["HOME":isolatedHome.path,"CFFIXED_USER_HOME":isolatedHome.path]) { _, new in new }
+    }
     child.standardOutput = output
     child.standardError = FileHandle.nullDevice
     child.standardInput = pipe
@@ -66,6 +69,9 @@ private extension Event {
 
 struct GatewayView: View {
     @EnvironmentObject var w: Workspace
+    @EnvironmentObject private var folders: AgentFolders
+    @State private var section = 0
+    @State private var latestMatch: Event?
     @AppStorage("mcpRoot") var root = ""
     @AppStorage("mcpType") var mode = 0
     @AppStorage("mcpAskFiles") var confirm = true
@@ -119,8 +125,54 @@ struct GatewayView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 26) {
-            Header(Route.gateway.title, L("IDIA 双向检查经此网关传递的 MCP 请求和结果。","IDIA checks both requests and results routed through this MCP gateway."))
+        VStack(alignment: .leading, spacing: 20) {
+            Header(Route.gateway.title, L("规则保存在本机，仅覆盖已接入的工具和受保护的文件夹。","Rules stay on this Mac and apply only to connected tools and protected folders."))
+            Picker(L("防护页面","Protection view"), selection: $section) {
+                Text(L("防护规则","Rules")).tag(0)
+                Text(L("接入与文件夹","Connections")).tag(1)
+                Text(L("高级设置","Advanced")).tag(2)
+            }.pickerStyle(.segmented).controlSize(.large).labelsHidden().frame(maxWidth: 460)
+            FolderApprovals()
+            switch section {
+            case 1: AgentConnections(section: $section)
+            case 2: advanced
+            default:
+                if let latestMatch { receipt(latestMatch) }
+                PrivacyRules(section: $section)
+                activity
+            }
+        }
+        .onAppear { refresh() }
+        .onChange(of: w.guardHit) { _, _ in section = 0; refresh() }
+        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
+            if section == 0 { refresh() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
+    }
+
+    private func receipt(_ event: Event) -> some View {
+        let style = event.outcome
+        return HStack(spacing: 16) {
+            Image(systemName: style.icon).font(.system(size: 22, weight: .medium)).foregroundStyle(style.tone)
+                .frame(width: 47, height: 47).background(style.tone.opacity(0.1), in: Circle()).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L("最近一次命中","Latest match")).font(.system(size: 13, weight: .medium)).foregroundStyle(Color.secondaryInk)
+                Text(verbatim: event.tool.isEmpty ? event.method : event.tool).font(.system(size: 16, weight: .semibold, design: .monospaced))
+                    .lineLimit(1).truncationMode(.middle)
+            }
+            Spacer(minLength: 6)
+            VStack(alignment: .trailing, spacing: 5) {
+                Text(style.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(style.tone)
+                Text(event.localTime).font(.system(size: 12, design: .monospaced)).foregroundStyle(Color.secondaryInk)
+            }.fixedSize()
+            Divider().frame(height: 35)
+            Text(String(event.count)).font(.system(size: 36, weight: .medium, design: .rounded)).monospacedDigit().foregroundStyle(style.tone)
+                .accessibilityLabel(L("命中 \(event.count) 处","\(event.count) matches"))
+        }.panel(18).accessibilityElement(children: .combine)
+    }
+
+    private var advanced: some View {
+        VStack(alignment: .leading, spacing: 24) {
             diagnostics
             VStack(alignment: .leading, spacing: 19) {
                 HStack(spacing: 16) {
@@ -144,7 +196,7 @@ struct GatewayView: View {
                 configuration
             }.panel()
             activity
-        }.onAppear { refresh() }
+        }
     }
 
     private var diagnostics: some View {
@@ -294,15 +346,14 @@ struct GatewayView: View {
     private var activity: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                ConnectionTitle(L("网关活动","Gateway activity"))
+                ConnectionTitle(L("防护记录","Protection activity"))
                 Spacer()
                 Button { refresh() } label: { Label(L("刷新","Refresh"), systemImage: "arrow.clockwise") }
                     .buttonStyle(.plain).foregroundStyle(Color.iris).frame(minHeight: 32)
             }.padding(.bottom, 10)
             if events.isEmpty {
                 ConnectionDivider()
-                Text(audit ? L("暂无记录。运行本地自检后可在这里查看结果。","No events yet. Run the local test to see its results here.") :
-                        L("本次配置已关闭审计，现有日志仍会保留。","Auditing is off for this configuration. Existing logs are retained."))
+                Text(L("还没有记录。先选择“接入与文件夹”，然后在 Agent 中正常发起任务。","No events yet. Set up a connection, then start a regular task in your agent."))
                     .small().padding(.vertical, 16)
             } else {
                 HStack(spacing: 14) {
@@ -339,18 +390,20 @@ struct GatewayView: View {
         try FileManager.default.createDirectory(at:RuleStore.folder,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
     }
     func refresh() {
-        guard let file = try? FileHandle(forReadingFrom:log) else { events = []; return }
+        guard let file = try? FileHandle(forReadingFrom:log) else { events = []; latestMatch = nil; return }
         defer { try? file.close() }
         let end = (try? file.seekToEnd()) ?? 0
         try? file.seek(toOffset:end > 32768 ? end-32768 : 0)
         let lines = (try? file.read(upToCount:32768)) ?? Data()
-        events = lines.split(separator:10).suffix(8).reversed().compactMap { try? JSONDecoder().decode(Event.self,from:Data($0)) }
+        let recent = lines.split(separator:10).reversed().compactMap { try? JSONDecoder().decode(Event.self,from:Data($0)) }
+        events = Array(recent.filter { !["tools/list", "resources/list"].contains($0.method) }.prefix(12))
+        latestMatch = recent.first { $0.count > 0 }
     }
     func check() {
         testing = true
         failed = false
         result = ""
-        let exe = executable, args = audit ? ["--audit",log.path] : []
+        let exe = executable
         Task {
             defer { testing = false; refresh() }
             do {
@@ -368,7 +421,7 @@ struct GatewayView: View {
                     {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"idia_read_file","arguments":{"path":"../outside.txt"}}}
 
                     """
-                    let data = try invoke(exe,args + ["--root",folder.path],input:Data(wire.utf8))
+                    let data = try invoke(exe,["--root",folder.path],input:Data(wire.utf8),isolatedHome:folder)
                     let frames = try data.split(separator:10).compactMap { try JSONSerialization.jsonObject(with:Data($0)) as? [String:Any] }
                     func response(_ id:Int) -> String? {
                         guard let message = frames.first(where:{ $0["id"] as? Int == id }), let answer = message["result"] as? [String:Any],

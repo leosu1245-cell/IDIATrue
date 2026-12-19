@@ -42,7 +42,7 @@ enum Route: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
     var title: String {
         [L("隐私中心","Privacy center"), L("文本脱敏","Text scrubber"), L("文件扫描","File scanner"),
-         L("解密与还原","Restore"), L("自定义标签","Custom tags"), L("Agent 网关","Agent gateway"),
+         L("解密与还原","Restore"), L("自定义标签","Custom tags"), L("Agent 隐私防护","Agent privacy"),
          L("浏览器保护","Browser guard"), L("桌面提醒","Desktop alerts"), L("偏好设置","Preferences")][rawValue]
     }
     var icon: String {

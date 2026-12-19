@@ -195,7 +195,7 @@ struct TagsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Header(Route.tags.title, L("把姓名、项目代号或短语加入分组。启用后，本机扫描和 Agent 网关会一同检查。", "Group names, project codes and phrases for local scans and the Agent gateway."))
+            Header(Route.tags.title, L("把姓名、项目代号或短语加入分组。启用后，本机扫描和 Agent 隐私防护会一同检查。", "Group names, project codes and phrases for local scans and Agent privacy."))
             if w.groups.isEmpty {
                 VStack(spacing: 14) {
                     Image(systemName: "tag").font(.system(size: 44, weight: .ultraLight))

@@ -160,8 +160,8 @@ struct Overview:View {
                     }.foregroundStyle(Color.secondaryInk).padding(.vertical,7).padding(.horizontal,8)
                 }.buttonStyle(SurfaceAction())
             }.padding(.horizontal,2).padding(.bottom,compact ? 6:12)
-            line(.gateway,L("在工具调用前后检查敏感内容","Inspect MCP requests and results"),
-                 gatewayReady ? L("配置 MCP","Configure MCP"):L("组件不可用","Unavailable"))
+            line(.gateway,L("管理 Agent 的隐私规则和文件交付","Manage Agent rules and protected files"),
+                 gatewayReady ? L("管理防护","Manage"):L("组件不可用","Unavailable"))
             separator
             line(.browser,L("审查网页中的草稿与附件","Review drafts and attachments on supported sites"),
                  browserReady ? L("扩展已准备","Files ready"):L("设置扩展","Set up extension"))

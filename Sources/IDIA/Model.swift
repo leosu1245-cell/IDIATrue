@@ -6,6 +6,7 @@ import Quartz
 
 @MainActor final class Workspace: ObservableObject {
     @Published var route = Route.home
+    @Published var guardHit = 0
     @Published var searchOpen = false
     @Published var confirmLock = false
     @Published var textTooLong = false
