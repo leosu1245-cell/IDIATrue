@@ -31,8 +31,9 @@ import Darwin
 
     var inbox: URL { RuleStore.folder.appendingPathComponent("Inbox-" + (key ?? ""), isDirectory: true) }
     var output: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("IDIA Shared " + String((key ?? "").prefix(6)), isDirectory: true) }
-    private let defaults = UserDefaults.standard
-    init() {
+    private let defaults: UserDefaults
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         if let text = defaults.string(forKey: "guardFolderKey"), UUID(uuidString: text) != nil {
             key = text
             if defaults.bool(forKey: "guardWatching") { start() }

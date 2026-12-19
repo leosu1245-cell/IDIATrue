@@ -6,13 +6,19 @@
     '[contenteditable=true][role=textbox]', '[contenteditable=true].ProseMirror',
     'rich-textarea [contenteditable=true]', '[contenteditable=true][data-slate-editor]',
     '[contenteditable=true][data-lexical-editor]', '[contenteditable=true][aria-placeholder]',
-    '[contenteditable=true][data-placeholder]'
+    '[contenteditable=true][data-placeholder]', '[contenteditable=true].tiptap',
+    '[contenteditable=true][data-testid="chat-input"]', '[contenteditable=true][data-testid="composer"]',
+    'form [contenteditable=true]', '[contenteditable="plaintext-only"][role=textbox]',
+    'form [contenteditable="plaintext-only"]', '[contenteditable=""][role=textbox]'
   ].join(",");
   const sendSelector = [
     '[data-testid="send-button"]', '[data-testid="composer-send-button"]',
     '#composer-submit-button', 'button.send-button', 'button[type=submit]',
     '[data-testid="send_message_button"]', '[aria-label^="Send" i]', '[aria-label^="Submit" i]',
-    '[aria-label^="发送"]', '[aria-label^="傳送"]', '[title="发送"]', '[data-testid*="send-button"]'
+    '[aria-label^="发送"]', '[aria-label^="傳送"]', '[aria-label^="發送"]', '[title="发送"]',
+    '[aria-label^="提交"]', '[title^="Send message" i]', '[title^="Submit" i]',
+    '[data-testid="send-message-button"]', '[data-testid="send-message"]',
+    '[data-testid="submit-button"]', '[data-testid*="send-button"]'
   ].join(",");
   const trustedEvents = new WeakSet();
   const approved = new WeakMap();
@@ -24,6 +30,7 @@
   const failure = {
     connection: l("无法连接到 IDIA。请检查扩展连接。","Cannot reach IDIA. Check the extension connection.","無法連線到 IDIA。請檢查擴充功能連線。"),
     changed: l("内容或规则已改变，请重试。","The content or rules changed. Try again.","內容或規則已變更，請重試。"),
+    ambiguous: l("无法确定发送哪个草稿，请在目标输入框中按回车键。","More than one draft is visible. Press Enter in the intended editor.","無法確定要傳送哪份草稿，請在目標輸入框中按 Enter。"),
     format: l("请在 IDIA 中手动检查该文件。","Review this file manually in IDIA.","請在 IDIA 中手動檢查此檔案。"),
     size: l("内容超出浏览器限制。请在 IDIA 中处理。","Browser limit exceeded. Review in IDIA.","內容超出瀏覽器限制。請在 IDIA 中處理。"),
     recoveryKey: l("请先在 IDIA 的“浏览器保护”中重新准备扩展，再试一次。","Run extension setup again in IDIA’s Browser protection, then retry.","請先在 IDIA 的「瀏覽器保護」中重新準備擴充功能，再試一次。"),
@@ -40,15 +47,30 @@
   function read(el) { return el instanceof HTMLTextAreaElement ? el.value : el.innerText; }
   function editor(target) {
     const field = target?.closest?.(editorSelector);
-    if (!field || field.closest('[aria-hidden=true], [aria-disabled=true], [role=search], [type=password]')) return;
+    if (!field || field.closest('[aria-hidden=true], [aria-disabled=true], [role=search], [role=searchbox], [type=password], [inert], [hidden], [autocomplete*="password" i], [autocomplete="one-time-code"]')) return;
+    if (field instanceof HTMLTextAreaElement && (field.readOnly || field.disabled)) return;
     if (field instanceof HTMLTextAreaElement || field.isContentEditable) return field;
   }
-  function findEditor(target) {
-    const form = target?.closest?.("form");
-    const candidates = [...(form || document).querySelectorAll(editorSelector)].filter(el =>
-      editor(el) && el.getClientRects().length && getComputedStyle(el).visibility === "visible");
-    return candidates.find(el => el === document.activeElement) ||
-      candidates.find(el => el.id === "prompt-textarea") || (candidates.length === 1 ? candidates[0] : null);
+  function visibleEditors(scope) {
+    return [...scope.querySelectorAll(editorSelector)].filter(el => {
+      if (!editor(el) || !el.getClientRects().length) return false;
+      const css = getComputedStyle(el);
+      return css.visibility === "visible" && css.opacity !== "0";
+    });
+  }
+  function sendFromControl(event, control) {
+    const scope = control.form || control.closest("form") || document;
+    const candidates = visibleEditors(scope);
+    if (!candidates.length) return;
+    if (candidates.length === 1) return sendAttempt(event, candidates[0]);
+    // Never review one editor and let a different editor's button send. A narrowly
+    // scoped composer may be unambiguous even when several conversations are open.
+    const composer = control.closest('[data-testid="composer"],[data-testid="chat-input-container"],[role="group"]');
+    const nearby = composer && candidates.filter(el => composer.contains(el));
+    if (nearby?.length === 1) return sendAttempt(event, nearby[0]);
+    stop(event);
+    if (!busy) notify(failure.ambiguous);
+    return false;
   }
   function snapshotValid(el, text, url) {
     if (!el?.isConnected || text !== read(el) || location.href !== url) fail("changed");
@@ -287,6 +309,7 @@
     }
     stop(event);
     guarded(() => scanText(el));
+    return false;
   }
   const mime = {
     pdf:"application/pdf", png:"image/png", txt:"text/plain", csv:"text/csv", tsv:"text/tab-separated-values",
@@ -360,13 +383,26 @@
       } catch { /* Sending always requires a separate, successful review. */ }
     }, 700);
   }
+  let heldEnter = false;
+  const heldButtons = new WeakMap();
   watch("keydown", event => {
-    if (event.key === "Enter" && !event.isComposing && !event.shiftKey && !event.repeat)
-      sendAttempt(event, editor(event.target));
-    else if (event.key === "Enter" && event.repeat && editor(event.target)) stop(event);
+    if (event.key !== "Enter") return;
+    if (!event.repeat) heldEnter = false;
+    if (event.isComposing || event.keyCode === 229 || event.shiftKey) return;
+    const el = editor(event.target);
+    if (event.repeat && (heldEnter || el)) { stop(event); return; }
+    heldEnter = sendAttempt(event, el) === false;
   });
-  watch("submit", event => sendAttempt(event, findEditor(event.target)));
-  for (const name of ["pointerdown", "click"]) watch(name, event => {
+  // Some editors listen for release events. Hold the entire original gesture,
+  // even if a fast native reply has already arrived by the time the key goes up.
+  for (const name of ["keypress","keyup"]) watch(name, event => {
+    if (event.key === "Enter" && heldEnter) {
+      stop(event);
+      if (name === "keyup") heldEnter = false;
+    }
+  });
+  watch("submit", event => sendFromControl(event, event.target));
+  for (const name of ["pointerdown","mousedown","pointerup","mouseup","click"]) watch(name, event => {
     const input = event.target;
     if (input instanceof HTMLInputElement && input.type === "file") {
       if (name !== "click") return;
@@ -382,7 +418,18 @@
         if (files.length) guarded(() => attachments(input, files, "input"));
       }, {once:true});
       chooser.click();
-    } else if (event.target?.closest?.(sendSelector)) sendAttempt(event, findEditor(event.target));
+    } else {
+      const button = event.target?.closest?.(sendSelector);
+      if (!button) return;
+      if (name === "pointerdown") heldButtons.delete(button);
+      if (heldButtons.get(button) > Date.now()) {
+        stop(event);
+        if (name === "click") heldButtons.delete(button);
+        return;
+      }
+      if ((name === "pointerdown" || name === "click") && sendFromControl(event, button) === false && name === "pointerdown")
+        heldButtons.set(button, Date.now() + 3000);
+    }
   });
   // Best effort for showPicker() or other paths that didn't go through a click.
   for (const name of ["input", "change"]) watch(name, event => {
@@ -412,5 +459,13 @@
       const text = data?.getData("text/plain");
       guarded(() => text ? scanText(el, text) : fail());
     }
+  });
+  // Query only on explicit popup open or refresh. Never return draft contents,
+  // tab titles, site addresses or form values to the extension UI.
+  idiaAPI.runtime.onMessage?.addListener((message, sender, reply) => {
+    if (message?.action !== "guardStatus" || sender?.id !== idiaAPI.runtime.id ||
+        sender.url !== idiaAPI.runtime.getURL("popup.html")) return false;
+    reply({listening:true, editor:visibleEditors(document).length > 0});
+    return false;
   });
 })();

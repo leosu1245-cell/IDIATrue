@@ -37,6 +37,7 @@ function frames(request) {
 }
 
 let listener;
+const sessionState = {terms:["Project Birch"], advice:false};
 const chrome = {
   runtime: {
     id:extensionID,
@@ -53,13 +54,13 @@ const chrome = {
       };
     }
   },
-  storage:{session:{get:async () => ({terms:["Project Birch"],advice:true})}}
+  storage:{session:{get:async () => ({...sessionState})}}
 };
 vm.runInNewContext(read("background.js"),{chrome,URL,setTimeout,clearTimeout,TextDecoder,Uint8Array,atob});
-function roundtrip(message) {
+function roundtrip(message, source = "https://chatgpt.com/") {
   return new Promise((resolve,reject) => {
     const sender = {id:extensionID,frameId:0,url:message.action === "ping" ?
-      chrome.runtime.getURL("popup.html") : "https://chatgpt.com/"};
+      chrome.runtime.getURL("popup.html") : source};
     if (!listener(message,sender,resolve)) reject(new Error("Rejected"));
   });
 }
@@ -71,6 +72,8 @@ function setup() {
     const registration = JSON.parse(fs.readFileSync(path.join(tmp,"Library/Application Support",profile,
       "NativeMessagingHosts/cc.idia.iora.review.json")));
     assert.equal(registration.path,host);
+    assert.deepEqual(ext.permissions.slice().sort(), ["nativeMessaging","storage"]);
+    assert.deepEqual(ext.content_scripts[0].matches,manifest.content_scripts[0].matches);
     if (name === "firefox") assert.equal(registration.allowed_extensions[0],ext.browser_specific_settings.gecko.id);
     else assert.equal(registration.allowed_origins[0],chrome.runtime.getURL(""));
     for (const item of [ext.action.default_popup, ...ext.content_scripts[0].js, "background.js"]) assert(fs.existsSync(path.join(dir,item)));
@@ -78,7 +81,23 @@ function setup() {
 }
 async function native() {
   setup();
-  assert.equal(listener({action:"text"},{id:extensionID,frameId:0,url:"https://example.org"},()=>{}),false);
+  assert.equal(manifest.content_scripts[0].run_at,"document_start");
+  assert(!manifest.content_scripts[0].all_frames && !manifest.host_permissions && !manifest.optional_host_permissions);
+  assert(manifest.content_scripts[0].matches.every(url => /^https:\/\/[a-z0-9.-]+\/\*$/.test(url)));
+  assert.equal((await roundtrip({action:"advice"})).enabled,false);
+  for (const site of ["https://grok.com/chat/local","https://claude.ai/new","https://chatgpt.com/"]) {
+    const status = await roundtrip({action:"text",text:"alex@example.com"},site);
+    assert(status.ok && status.findings[0].kind === "email");
+  }
+  const trusted = {id:extensionID,frameId:0,url:"https://claude.ai/new"};
+  for (const invalid of [
+    {url:"https://example.org"}, {url:"http://grok.com/"}, {url:"https://grok.com.example.org/"},
+    {url:"https://www.grok.com/"}, {url:"https://x.com/"}, {url:"file:///tmp/page.html"},
+    {url:"https://grok.com:8080/"}, {url:"not-a-url"}, {frameId:2},
+    {origin:"https://example.org"}, {id:"a-different-extension"}
+  ]) assert.equal(listener({action:"text"},{...trusted,...invalid},()=>{}),false);
+  assert.equal(listener({action:"ping"},trusted,()=>{}),false);
+  assert.equal(listener({action:"text"},{...trusted,url:chrome.runtime.getURL("popup.html")},()=>{}),false);
   assert.equal((await roundtrip({action:"ping"})).ok,true);
   const text = "🚲 联系 alex@example.com · Project Birch";
   const scan = await roundtrip({action:"text",text});
@@ -136,7 +155,7 @@ async function native() {
   const meta = await roundtrip({action:"scan",...large});
   const bigCopy = await roundtrip({action:"protect",...large,selected:[0],digest:meta.digest});
   assert(bigCopy.ok && bigCopy.data.length > 655360 && !Buffer.from(bigCopy.data,"base64").toString().includes("alex@example.com"));
-  console.log("PASS · 4 isolated setups, sender scope, framed Swift host, session terms, UTF-16, selective redaction, invalid input, changed scan, chunking, encrypted original and token recovery with temporary key");
+  console.log("PASS · 4 isolated setups, exact HTTPS scope for Grok/Claude/ChatGPT, framed Swift host, session terms, UTF-16, selective redaction, invalid input, changed scan, chunking, encrypted original and token recovery with temporary key");
 }
 
 async function dom() {
@@ -150,24 +169,51 @@ async function dom() {
     await page.context().setOffline(true);
     page.on("pageerror", error => console.error(error));
     await page.exposeFunction("nativeRoundtrip", roundtrip);
-    await page.addInitScript(() => {
-      globalThis.browser = {runtime:{sendMessage:value => globalThis.nativeRoundtrip(value)},
-        i18n:{getUILanguage:()=>"zh-CN"},storage:{session:{get:async () => ({terms:["Project Birch"]})}}};
-    });
+    await page.addInitScript(version => {
+      globalThis.savedPrefs = [];
+      globalThis.fixtureActive = true;
+      globalThis.browser = {runtime:{sendMessage:value => globalThis.nativeRoundtrip(value),getManifest:()=>({version})},
+        tabs:{
+          query:async () => [{id:1}],
+          sendMessage:async (id,msg,opts) => {
+            if (!globalThis.fixtureActive || id !== 1 || msg.action !== "guardStatus" || opts.frameId !== 0) throw new Error();
+            return {listening:true,editor:true};
+          }
+        },
+        i18n:{getUILanguage:()=>"zh-CN"},storage:{session:{
+          get:async () => ({terms:["Project Birch"],advice:false}),
+          set:async value => globalThis.savedPrefs.push(value)
+        }}};
+    },manifest.version);
     await page.goto(require("node:url").pathToFileURL(path.join(src,"popup.html")).href);
     await page.locator('#status[data-ok="true"]').waitFor({timeout:4000});
+    await page.locator('#pageStatus[data-active="true"]').waitFor({timeout:4000});
+    assert.equal(await page.locator("#advice").isChecked(),false);
     if (captures) await page.locator("body").screenshot({path:path.join(captures,"Browser-Popup.png")});
+    await page.evaluate(() => { globalThis.fixtureActive = false; });
+    await page.locator("#check").click();
+    await page.getByText(/未确认审查已加载/).waitFor({timeout:3500});
+    assert.deepEqual(await page.evaluate(() => globalThis.savedPrefs),[]);
     await page.goto("about:blank");
     await page.setContent('<form><textarea id="prompt-textarea"></textarea><button type="button" data-testid="send-button">Send</button><input type="file"></form>');
     await page.evaluate(() => {
       // Expose the test dialog to Playwright only in this fixture.
       const attach = Element.prototype.attachShadow;
       Element.prototype.attachShadow = function() { return attach.call(this,{mode:"open"}); };
-      globalThis.browser = {runtime:{sendMessage:value => globalThis.outage ?
+      globalThis.browser = {runtime:{id:"fixture",getURL:name=>"fixture://"+name,
+        onMessage:{addListener:fn=>globalThis.pageListener=fn},sendMessage:value => globalThis.outage ?
         Promise.reject(new Error("offline")) : globalThis.nativeRoundtrip(value)}, i18n:{getUILanguage:()=>"en-US"}};
     });
     await page.addScriptTag({content:read("locale.js")});
     await page.addScriptTag({content:read("content.js")});
+    assert.deepEqual(await page.evaluate(() => {
+      const responses = [];
+      for (const url of ["https://grok.com/", "fixture://popup.html"]) {
+        globalThis.pageListener({action:"guardStatus"},{id:"fixture",url},value => responses.push(value));
+      }
+      return responses;
+    }), [{listening:true,editor:true}]);
+    sessionState.advice = true;
     await page.evaluate(() => {
       globalThis.delivered = [];
       const editor = document.querySelector("textarea");
@@ -258,7 +304,46 @@ async function dom() {
     await editor.press("Enter");
     await page.getByText(/Blocked.*Cannot reach/).waitFor({timeout:5000});
     assert.equal((await results()).length,4);
-    console.log("PASS · offline Chromium fixture, popup, Swift host, text and rich editors, advisory, Send and Enter, selective edit, block, changed draft, paste, drop, chooser, bridge failure");
+    // Simulate an SPA replacing the entire composer without a navigation. No advice,
+    // custom site permissions, prompt or manual activation is needed for send review.
+    sessionState.advice = false;
+    await page.evaluate(() => {
+      globalThis.outage = false;
+      document.body.innerHTML = '<form><div contenteditable="plaintext-only" role="textbox">alex@example.com</div>' +
+        '<button type="button" data-testid="send-message-button"><span>Send</span></button></form>';
+      document.querySelector("div").addEventListener("keyup", e => {
+        if (e.key === "Enter") delivered.push("unreviewed key release");
+      });
+      const button = document.querySelector("button");
+      for (const type of ["mousedown","mouseup","pointerup","click"]) {
+        button.addEventListener(type, () => delivered.push("unreviewed " + type));
+      }
+    });
+    await page.locator('[role="textbox"]').press("Enter");
+    await dialog.getByText("Keep blocked").click({timeout:4000});
+    await page.locator('[data-testid="send-message-button"] span').click();
+    await dialog.getByText("Keep blocked").click({timeout:4000});
+    assert.equal((await results()).length,4);
+    await page.evaluate(() => {
+      document.body.innerHTML = '<form><div role="search"><textarea>search@example.com</textarea></div>' +
+        '<div class="tiptap" contenteditable="true">alex@example.com</div>' +
+        '<button type="button" aria-label="Submit prompt">Ask</button></form>';
+      document.querySelector("button").onclick = () => delivered.push(document.querySelector(".tiptap").innerText);
+    });
+    await page.locator("button[aria-label]").click();
+    await protect();
+    assert.match(await page.locator(".tiptap").innerText(),/^\[EMAIL_/);
+    await page.locator("button[aria-label]").click();
+    await deliver(5);
+    await page.evaluate(() => {
+      const other = document.createElement("textarea");
+      other.value = "another@example.com";
+      document.querySelector("form").append(other);
+    });
+    await page.locator("button[aria-label]").click();
+    await page.getByText(/More than one draft/).waitFor({timeout:4000});
+    assert.equal((await results()).length,5);
+    console.log("PASS · offline Chromium fixture, page and host status, preference preservation, dynamic editors, review with typing alerts off, Send and Enter, release events, ambiguous drafts, selective edit, block, changed draft, paste, drop, chooser, bridge failure");
   } finally { await browser.close(); }
 }
 (async () => {

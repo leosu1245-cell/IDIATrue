@@ -72,6 +72,7 @@ struct GatewayView: View {
     @EnvironmentObject private var folders: AgentFolders
     @State private var section = 0
     @State private var latestMatch: Event?
+    @State private var customize = false
     @AppStorage("mcpRoot") var root = ""
     @AppStorage("mcpType") var mode = 0
     @AppStorage("mcpAskFiles") var confirm = true
@@ -126,19 +127,24 @@ struct GatewayView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Header(Route.gateway.title, L("规则保存在本机，仅覆盖已接入的工具和受保护的文件夹。","Rules stay on this Mac and apply only to connected tools and protected folders."))
+            Header(Route.gateway.title, L("内置规则在本机识别电话、邮箱、证件号和密钥等信息。无需编写专用提示词。","Built-in checks detect phone numbers, emails, IDs and credentials locally. No special prompt needed."))
             Picker(L("防护页面","Protection view"), selection: $section) {
-                Text(L("防护规则","Rules")).tag(0)
+                Text(L("自动防护","Automatic protection")).tag(0)
                 Text(L("接入与文件夹","Connections")).tag(1)
                 Text(L("高级设置","Advanced")).tag(2)
-            }.pickerStyle(.segmented).controlSize(.large).labelsHidden().frame(maxWidth: 460)
+            }.pickerStyle(.segmented).controlSize(.large).labelsHidden().frame(maxWidth: 520)
             FolderApprovals()
             switch section {
             case 1: AgentConnections(section: $section)
             case 2: advanced
             default:
                 if let latestMatch { receipt(latestMatch) }
-                PrivacyRules(section: $section)
+                AutomaticProtection()
+                DisclosureGroup(isExpanded: $customize) {
+                    PrivacyRules(section: $section).padding(.top, 12)
+                } label: {
+                    Text(L("自定义文件与工具规则","Customize file and tool rules")).font(.system(size: 14, weight: .medium))
+                }.padding(.horizontal, 4)
                 activity
             }
         }
@@ -353,7 +359,7 @@ struct GatewayView: View {
             }.padding(.bottom, 10)
             if events.isEmpty {
                 ConnectionDivider()
-                Text(L("还没有记录。先选择“接入与文件夹”，然后在 Agent 中正常发起任务。","No events yet. Set up a connection, then start a regular task in your agent."))
+                Text(L("还没有工具、文件或提交检查记录。接入后正常发起任务即可。桌面输入提醒不写入此记录。","No tool, file or submission events yet. Use your connected agent normally. Draft alerts are not logged here."))
                     .small().padding(.vertical, 16)
             } else {
                 HStack(spacing: 14) {
@@ -457,7 +463,7 @@ struct BrowserView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Header(Route.browser.title, L("在支持的聊天网页中，审查发送、粘贴、拖放和附件操作。","Review sends, pastes, drops and attachments on supported AI chat sites."))
+            Header(Route.browser.title, L("在 Grok、Claude、ChatGPT 等已授权网页，检查发送、粘贴、拖放和附件操作。","Review sends, pastes, drops and attachments on authorized sites like Grok, Claude and ChatGPT."))
             Picker(L("浏览器","Browser"), selection: $browser) {
                 ForEach(browsers, id: \.self) { Text($0).tag($0.lowercased()) }
             }.pickerStyle(.segmented).labelsHidden().controlSize(.large).disabled(preparing)

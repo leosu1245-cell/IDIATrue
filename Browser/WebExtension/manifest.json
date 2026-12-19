@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "IDIA by IORA",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Review supported drafts and attachments locally before sharing with an AI service.",
   "permissions": ["nativeMessaging", "storage"],
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu/Xjm+8Tkje9CkuArgvdalfZIOZWVlK8U+T7PUovVPP1ll9cKKYaWkVpXL5itoXM+/wG+DgHadgV6jlhN00BApZ15F8gGGfbRauWi6NmHqHpjwwIrLmAhKROWqrwgPdX3iX9NbOVGvPuqH3GxNOIA9YCDH4BOYXp+LP2VAbwi2H1C76R2j39biHISadrcjweHxleS+e67Qs/QT3zXX6154/kEu1BRXn9ANiCvub6JpQKlAfir/MItjJQs7FPKJCKJIt1LwtmzjMA3wqPEj1crozSM7vl1E8yrPkCkN6ALitwlUg+4RO83op0npxAN7p8UInfHm6mkRAYNexxA0IVpQIDAQAB",
@@ -10,7 +10,7 @@
   "background": { "service_worker": "background.js" },
   "content_scripts": [{
     "matches": [
-      "https://chatgpt.com/*", "https://chat.openai.com/*", "https://claude.ai/*",
+      "https://chatgpt.com/*", "https://chat.openai.com/*", "https://claude.ai/*", "https://grok.com/*",
       "https://gemini.google.com/*", "https://copilot.microsoft.com/*",
       "https://www.perplexity.ai/*", "https://perplexity.ai/*", "https://chat.deepseek.com/*",
       "https://poe.com/*", "https://www.doubao.com/*", "https://doubao.com/*",

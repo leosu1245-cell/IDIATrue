@@ -12,7 +12,7 @@ struct PrivacyRules: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 17) {
             HStack {
-                Label(L("命中敏感内容时","When sensitive data is detected"), systemImage: "shield.lefthalf.filled")
+                Label(L("文件与 MCP 工具","Files and MCP tools"), systemImage: "shield.lefthalf.filled")
                     .font(.system(size: 16, weight: .semibold)).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { section = 1 } label: {
@@ -88,6 +88,7 @@ struct PrivacyRules: View {
     private func save(_ setting: GuardSettings) {
         do {
             try setting.save()
+            NotificationCenter.default.post(name: .guardPolicySaved, object: nil)
             policy = try GuardSettings.load()
             fault = ""
         } catch {
@@ -159,7 +160,7 @@ struct AgentConnections: View {
                 }
                 Text(hasConfig
                      ? L("已检测到 IDIA 连接配置。仅经该连接器调用的工具受保护，请在防护记录里确认实际调用。","IDIA configuration found. Only tools routed through the connector are checked. See activity to verify a call.")
-                     : L("可直接使用上方工作目录。要额外检查工具调用，请将 IDIA 配置加入 WorkBuddy 的自定义连接器。","Use the work folder above. To inspect tool calls too, add IDIA in WorkBuddy’s Custom connectors.")).small()
+                     : L("可直接使用上方工作目录。可在「自动防护」中准备文本连接，或手动接入其他工具。","Use the work folder above. Prepare a text connection under Automatic protection or connect additional tools manually.")).small()
                 Divider()
                 HStack {
                     title("chevron.left.forwardslash.chevron.right", L("Codex 项目检查","Codex project checks"))
@@ -174,11 +175,12 @@ struct AgentConnections: View {
                 }
             }.panel()
         }.onAppear { hasConfig = workBuddyConfigured() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in hasConfig = workBuddyConfigured() }
         .alert(L("启用受保护的文件夹？","Enable protected folders?"), isPresented: $confirmed) {
             Button(L("取消","Cancel"), role: .cancel) {}
             Button(L("创建并启用","Create and enable")) { folders.enable() }
         } message: {
-            Text(L("IDIA 将在本机创建两个独立文件夹，按当前规则处理新投递的文件。未命中时按原文交付，识别可能遗漏。确认前请先配置自定义标签。","IDIA creates two local folders and processes new arrivals using your current rules. Unmatched text is shared as-is. Detection can miss details. Set your custom tags first."))
+            Text(L("IDIA 将在本机创建两个独立文件夹，按当前规则处理新投递的文件。未命中时按原文交付，识别可能遗漏。自定义标签可补充内置规则。","IDIA creates two local folders and processes new arrivals using your current rules. Unmatched text is shared as-is. Detection can miss details. Optional tags extend built-in checks."))
         }
         .alert(L("添加 Codex 项目检查？","Add Codex project checks?"), isPresented: Binding(get: { proposed != nil }, set: { if !$0 { proposed = nil } }), presenting: proposed) { folder in
             Button(L("取消","Cancel"), role: .cancel) {}
@@ -222,16 +224,17 @@ struct AgentConnections: View {
             hookMessage = L("无法创建配置。请选择可写的本机项目目录。","Could not create the configuration. Choose a writable local project.")
         }
     }
-    private func workBuddyConfigured() -> Bool {
-        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".workbuddy/mcp.json")
-        let fd = open(url.path, O_RDONLY | O_NONBLOCK | O_NOFOLLOW_ANY | O_CLOEXEC)
-        guard fd >= 0 else { return false }
-        defer { close(fd) }
-        var s = stat()
-        guard fstat(fd, &s) == 0, s.st_mode & S_IFMT == S_IFREG, s.st_uid == getuid(), s.st_size <= 1_048_576,
-              let data = try? FileHandle(fileDescriptor: fd, closeOnDealloc: false).read(upToCount: 1_048_577),
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let servers = obj["mcpServers"] as? [String: Any] else { return false }
-        return servers.values.contains { ($0 as? [String: Any])?["command"] as? String == "/Applications/IDIA by IORA.app/Contents/MacOS/idia-mcp" }
-    }
+}
+
+func workBuddyConfigured() -> Bool {
+    let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".workbuddy/mcp.json")
+    let fd = open(url.path, O_RDONLY | O_NONBLOCK | O_NOFOLLOW_ANY | O_CLOEXEC)
+    guard fd >= 0 else { return false }
+    defer { close(fd) }
+    var s = stat()
+    guard fstat(fd, &s) == 0, s.st_mode & S_IFMT == S_IFREG, s.st_uid == getuid(), s.st_size <= 1_048_576,
+          let data = try? FileHandle(fileDescriptor: fd, closeOnDealloc: false).read(upToCount: 1_048_577),
+          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let servers = obj["mcpServers"] as? [String: Any] else { return false }
+    return servers.values.contains { ($0 as? [String: Any])?["command"] as? String == "/Applications/IDIA by IORA.app/Contents/MacOS/idia-mcp" }
 }

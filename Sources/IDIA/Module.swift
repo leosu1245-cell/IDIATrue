@@ -20,6 +20,7 @@ import CryptoKit
 
                     desktop.start()
                 }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in desktop.refresh() }
                 .onOpenURL { url in
                     guard url.absoluteString == "idia-iora://agent-guard" else { return }
                     showGuard()

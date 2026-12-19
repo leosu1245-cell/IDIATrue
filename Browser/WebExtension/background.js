@@ -7,10 +7,14 @@ const nativeHost = "cc.idia.iora.review";
 
 // An unprivileged page never gets an API to query the scanner or read local files.
 function request(message, sender) {
-  if (sender.id !== api.runtime.id || !sender.url) return false;
+  if (sender?.id !== api.runtime.id || !sender?.url) return false;
   if (sender.url === api.runtime.getURL("popup.html")) return message?.action === "ping";
-  return sender.frameId === 0 && allowed.has(new URL(sender.url).origin)
-      && ["text", "scan", "protect", "advice"].includes(message?.action);
+  if (sender.frameId !== 0 || !["text", "scan", "protect", "advice"].includes(message?.action)) return false;
+  try {
+    const source = new URL(sender.url);
+    return source.protocol === "https:" && allowed.has(source.origin)
+        && (!sender.origin || sender.origin === source.origin);
+  } catch { return false; }
 }
 
 function nativeRequest(message) {

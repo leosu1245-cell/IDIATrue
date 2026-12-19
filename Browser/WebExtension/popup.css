@@ -8,6 +8,9 @@ header small {color:var(--muted);margin-left:-4px;align-self:center;padding-top:
 main {padding:19px 20px 8px}
 section {border-radius:14px;background:var(--tint);padding:16px}
 h1 {font-size:16px;margin:0;font-weight:650}
+.page-check {border-top:1px solid var(--edge);padding-top:10px}
+h2 {font-size:14px;margin:0;font-weight:650}
+#pageStatus[data-active=true] {color:var(--ok)}
 p {margin:6px 0 12px;color:var(--muted);font-size:13px}
 #status[data-ok="true"] {color:var(--ok)}
 #status[data-ok="false"] {color:var(--error)}

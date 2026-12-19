@@ -2,13 +2,15 @@
 
 **在 AI 看到之前，保护你的数据。**
 
-[English](README.md) · [官网](https://idia.cc/) · [下载 macOS 预览版](https://github.com/leosu1245-cell/IDIATrue/releases/download/v2.1.0/IDIA-by-IORA-v2.1.0-macOS-arm64.zip) · [校验文件与源代码](https://github.com/leosu1245-cell/IDIATrue/releases/tag/v2.1.0)
+[English](README.md) · [官网](https://idia.cc/) · [下载 macOS 2.1 预览版](https://github.com/leosu1245-cell/IDIATrue/releases/download/v2.1.0/IDIA-by-IORA-v2.1.0-macOS-arm64.zip) · [校验文件与源代码](https://github.com/leosu1245-cell/IDIATrue/releases/tag/v2.1.0)
 
 ![隐私中心深色外观](docs/screenshots/Privacy-Center-Dark.png)
 
 [浅色外观](docs/screenshots/Privacy-Center-Light.png) · [文本脱敏](docs/screenshots/Text-Review.png) · [文件扫描](docs/screenshots/File-Scanner.png)
 
 ## 安装和兼容性
+
+上方下载和截图对应已发布的 **2.1**。要体验自动识别应用等新功能，请[从源码构建](#构建和测试) **2.3 本地预览版**。
 
 在配备 Apple 芯片且运行 macOS 14 或更高版本的 Mac 上，将 ZIP 解压并把 **IDIA by IORA.app** 拖入「应用程序」。这个预览版采用本机临时签名，未经 Apple 公证。macOS 可能阻止打开，也可以按下方说明从源码构建。
 
@@ -31,8 +33,6 @@
 | ⌘S | 在文件检查页另存副本 |
 | ⇧⌘L | 确认后清空并锁定当前工作区 |
 
-当前源码为 2.2 预览版，上方下载链接仍指向已发布的 2.1 版。组件就绪只表示本机已有相应程序，实际调用可在防护记录中核对。
-
 ## 快速体验
 
 从「应用程序」打开 **IDIA by IORA**。新版默认简体中文，右上角的问号可以重放交互演示。扫描、OCR、加密和恢复均在本机进行。放入 iCloud Drive 的文件可能由系统同步。真实私密资料建议放在本机不同步的目录。
@@ -42,24 +42,23 @@
 3. 在「解密与还原」选择上一步的副本，或者粘贴完整恢复文本。若要保留 AI 的修改，解密后再粘贴带标记的结果，或选择返回的文本、DOCX 和 XLSX。仅完全匹配的标记会被还原。检查重复、缺失或错位的内容。用后选择「清除并锁定」。
 4. 在「Agent 隐私防护 → 高级设置」运行本地自检。自检用虚构邮箱和临时文本文件验证脱敏与目录访问限制。它在隔离目录使用默认规则，不向外部模型发送数据。
 
-## 接入 Agent
+## 2.3 本地预览版的自动防护
 
-按 ⌘6 进入「Agent 隐私防护」。先添加需要保护的姓名、项目名称等自定义标签，再选择「自动脱敏」「先询问我」或「直接拦截」。打开「命中时打开 IDIA」后，受保护的调用会在发现敏感内容时切到防护记录。正常使用时无需在每条指令里写工具名。请先完成与你的工作方式相符的接入。
+首次启动时，IDIA 根据应用签名和 Bundle ID 识别 WorkBuddy、WorkBuddy AI、Cursor 或 Grok Build（共用同一 ID）、ChatGPT · Codex 和 Claude。内置规则直接生效，需要保护的姓名或项目代号可另加到「自定义标签」。
 
-- **普通文档**　在「接入与文件夹」创建专用文件夹。只把工作目录提供给 Agent，原件放入收件夹。IDIA 运行时处理新文件，交付的内容取决于规则覆盖范围。
-- **Codex 项目**　选择一个项目，生成项目级检查配置。用户在 Codex 中审核信任后，命中规则的提示或受支持的工具参数会被阻止。钩子不能检查工具返回的文件正文。
-- **WorkBuddy 等 MCP 客户端**　在「高级设置」选择本机工具或指定外部服务和允许的工具，复制配置到客户端，移除同一服务的直连通道并重新连接。接入后可用项目规则引导工具选择。默认本机工具仅提供文本脱敏，选择专用文件夹后可额外启用限域文本读取。
+1. 按 **⌘8** 打开「应用与授权」，授予 macOS 辅助功能权限。已识别的应用会自动开启草稿提醒，手动关闭的选择会保留。提醒只检查前台应用中获得焦点、可写的多行文本框，无法阻止原生发送、上传或读取文件。
+2. 按 **⌘6** 进入「Agent 隐私防护」，在「自动防护」点「准备接入」。核对并确认后，IDIA 只为已识别的客户端新建缺少的用户级配置，已有文件保持原样。请让客户端重新加载配置，按提示审核信任，再用虚构数据验证。
 
-- [只提供文本脱敏的示例](Examples/IDIA-text.json) 可以在安装路径相同的 Mac 上使用。
-- 先运行 `python3 Scripts/make-demo.py` 生成仅适用于本机的配置，再运行 `python3 Scripts/demo-approval.py`，尝试读取示例文件 `brief.txt`。每次读取都需要确认。移动项目后需要重新生成配置。
-- [完整接入及策略说明](GATEWAY.md) 包含代理已有服务、权限收窄、资源范围、审计和故障处理。
-- 仅转发到 IDIA 的 MCP 请求与响应受检查。直接连接、Agent 自带的终端或文件系统权限、其他网络请求及已经提交给模型的输入不受它控制。不要把系统根目录、整个主目录或包含真实密钥的目录提供给 Agent。此版未实现独立 A2A 协议。
+| 客户端 | 默认配置位置 | 检查范围 |
+| --- | --- | --- |
+| WorkBuddy | `~/.workbuddy/mcp.json` | 只检查提交给 IDIA MCP 工具的文本，无文件权限 |
+| Codex | `~/.codex/hooks.json` | 提示词和受支持的工具参数 |
+| Cursor / Grok Build | `~/.cursor/hooks.json` | 仅通过 `beforeSubmitPrompt` 检查提示词 |
+| Claude Code | `~/.claude/settings.json` | 提示词和受支持的工具参数。仅检测到 CLI 时提供 |
 
-## 浏览器与桌面
+MCP 默认自动脱敏，仅检查经 IDIA 转发的请求和响应。钩子命中一律拒绝，无法检查工具返回的文件正文。还可单独为 Codex 项目配置检查、设置文件收件夹或代理已有 MCP 工具。详见[接入与权限说明](GATEWAY.md)。
 
-[浏览器安装和验收](Browser/README.md) 说明了 Chrome、Edge、Opera、Firefox 和 Safari 的设置。安装应用不会自动注入用户的浏览器。前四种浏览器使用本机消息宿主，支持选项式加密附件。Safari 内嵌扩展使用独立沙盒，未共享主程序词库或附件恢复公钥。开发签名可能限制 Safari 加载。
-
-「桌面提醒」按应用单独开启，需要 macOS 辅助功能权限。只检查前台已选应用中可写的多行文本框。提醒和选择性工作区扫描的能力范围不同，桌面提醒只提供整份草稿的脱敏写回和忽略选项，不能硬拦截原生发送、回车或上传。请在选择附件前使用文件扫描。默认不会读取其他应用或更改权限。
+**网页端**需单独[安装浏览器扩展](Browser/README.md)并授予站点访问权限。扩展新增 `grok.com`，也支持 Claude（`claude.ai`）。Safari 扩展使用独立沙盒，未共享主程序词库或附件恢复公钥，开发签名可能限制加载。
 
 ## 数据、格式与限制
 
@@ -75,7 +74,7 @@
 
 ## 构建和测试
 
-打开根目录的 **IDIA.xcodeproj** 并运行共享方案 **IDIA**，或者用 Xcode 打开 **Package.swift** 查看模块和单测。共享方案会调用 SwiftPM 和打包脚本，生成含 MCP 网关、本机宿主与 Safari 扩展的应用。只运行 SwiftPM 主可执行目标不会自动组装全部资源。
+打开根目录的 **IDIA.xcodeproj** 并运行共享方案 **IDIA**，或者用 Xcode 打开 **Package.swift** 查看模块和单测。共享方案会调用 SwiftPM 和打包脚本，生成含 MCP 网关、钩子程序、本机宿主与 Safari 扩展的应用。只运行 SwiftPM 主可执行目标不会自动组装全部资源。
 
 Xcode 从本机的构建产物目录运行应用。单独运行构建脚本时，应用写入 `~/Library/Caches/cc.idia.iora.mac/Build/Release/`。两种方式都会在项目中生成 `dist/IDIA-by-IORA-macOS.zip`。iCloud Drive 可能为展开的应用包添加 Finder 信息，影响严格签名校验。请保留 ZIP 格式，安装时在本机非同步目录解压。
 
@@ -83,6 +82,11 @@ Xcode 从本机的构建产物目录运行应用。单独运行构建脚本时�
 /bin/zsh Scripts/build.zsh
 IDIA_TEST_VISION=1 swift test
 python3 Scripts/test-gateway.py .build/release/idia-mcp
+python3 Scripts/test-agent-guard.py
+python3 Scripts/test-codex-hook.py .build/release/idia-hook
+python3 Scripts/test-client-hook.py .build/release/idia-hook
+/bin/zsh Scripts/test-auto-setup.zsh
+/bin/zsh Scripts/test-inbox.zsh
 node Scripts/test-browser.cjs .build/release/idia-host
 node Scripts/test-browser.cjs .build/release/idia-host --dom
 ```

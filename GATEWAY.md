@@ -4,9 +4,36 @@
 
 **保护范围由接入方式决定。** 只有经过该进程的调用才会被审查。给同一个 Agent 保留文件系统、终端、网络或原服务的直连权限，仍然可能绕过 IDIA。接入前先用虚构样本验证，再关闭不需要的直连入口。外部服务保留自身的系统权限，请只运行可信的可执行文件。IDIA 无法限制外部服务自行访问网络或文件。
 
-## 在 IDIA 中设置一次
+## 2.3 本地预览版接入步骤
 
-2.2 预览版的「Agent 隐私防护」使用本机策略。按 ⌘6 选择规则，按 ⌘5 管理自定义标签。MCP 在调用和返回前分别读取当前策略。未命中时遵守原工具的授权要求，命中时执行以下动作。
+以下步骤适用于从源码构建的 2.3。已发布的 [2.1 下载](https://github.com/leosu1245-cell/IDIATrue/releases/download/v2.1.0/IDIA-by-IORA-v2.1.0-macOS-arm64.zip) 不含这套自动接入流程。请先把本版应用安装到 `/Applications/IDIA by IORA.app`。内置检测规则无需手动配置，按 ⌘5 可添加姓名、项目代号等自定义标签。
+
+### 第一步，确认应用和权限
+
+首次启动时，IDIA 会核对签名和 Bundle ID，识别 WorkBuddy、WorkBuddy AI、Cursor 或 Grok Build（共用同一 ID）、ChatGPT · Codex 和 Claude。打开 ⌘8「应用与授权」，授予 macOS 辅助功能权限后，已识别应用会自动开启草稿提醒。逐项关闭的选择会保留。
+
+草稿提醒只检查前台应用中获得焦点、可写的多行编辑框，无法阻止原生发送、上传或文件读取。MCP 服务和钩子可独立使用，无需辅助功能权限。网页端需另行[安装浏览器扩展](Browser/README.md)并授予站点权限，包括新增的 `grok.com` 和已支持的 `claude.ai`。
+
+### 第二步，准备用户级接入
+
+按 ⌘6 打开「Agent 隐私防护」，在第一页「自动防护」点「准备接入」，核对客户端和路径后确认。IDIA 只为已识别的客户端新建缺少的配置文件。已有文件不会被合并或覆盖。仅识别到应用或授予辅助功能权限都不会写入客户端配置。
+
+| 客户端 | 默认配置文件 | 新配置的范围 |
+| --- | --- | --- |
+| WorkBuddy | `~/.workbuddy/mcp.json` | 添加只提供 `idia_redact` 的文本 MCP 服务。无文件读取权限，也不会拦截普通对话或其他工具 |
+| Codex | `~/.codex/hooks.json` | 在 `UserPromptSubmit` 和 `PreToolUse` 检查提示词与受支持的工具参数。若 IDIA 读到有效的绝对路径 `CODEX_HOME`，则用该目录下的 `hooks.json` |
+| Cursor / Grok Build | `~/.cursor/hooks.json` | 只配置 `beforeSubmitPrompt`，检查提示词，不检查工具调用 |
+| Claude Code | `~/.claude/settings.json` | 仅发现 `claude` 命令行程序后提供。检查 `UserPromptSubmit` 和 `PreToolUse`，不覆盖 Claude 普通聊天 |
+
+### 第三步，在客户端验证
+
+让客户端重新加载配置，按客户端提示审核并信任。若已有配置被保留，请检查其中是否已有 IDIA。WorkBuddy 可在自定义连接器中手动添加[文本工具](Examples/IDIA-text.json)。用虚构邮箱 `alex@example.com` 验证时，先确认 WorkBuddy 已加载并调用 `idia_redact`，或在已信任钩子的客户端提交测试提示词，查看是否按预期返回标记或阻止提交。单凭配置文件存在无法确认检查已生效。
+
+**钩子命中一律拒绝**，不会改写命令或自动批准。Codex 和 Claude Code 通过退出码 2 阻止操作，Cursor 通过 `continue: false` 拒绝提示词。钩子只能检查客户端交给它的输入，无法检查工具返回的文件正文。客户端未加载、未信任或跳过钩子时，检查不会运行。
+
+## MCP 和收件夹策略
+
+MCP 默认自动脱敏。按 ⌘6 可更改策略，网关在调用和返回前分别读取当前设置。未命中时遵守原工具的授权要求，命中时按下表处理。
 
 | 规则 | 经网关的工具 | 收件夹 |
 | --- | --- | --- |
@@ -22,9 +49,11 @@
 
 处理状态按文件名与内容生成不含明文的标记，重启、暂停、删除输出或修改标签不会让同名同内容的文件自动重投。需要再次交付时，请改名重新投递。工作目录中只新增副本，不改写已有文件。该机制没有监控 Agent 对输出目录的后续修改。
 
-### Codex 与 WorkBuddy
+### 只为单个 Codex 项目接入
 
-Codex 项目检查仅创建所选项目内的 `.codex/hooks.json`，保留已有同名文件。在 Codex 审核并信任后，新任务在提示提交和受支持的工具调用前执行同步检查。按 [Codex Hooks 文档](https://learn.chatgpt.com/docs/hooks) 的事件协议，命中时退出码为 2。此入口只阻止，既不替换命令也不自动批准。若宿主跳过或未启动钩子，相应检查不会运行。停用时在客户端停用该钩子或移除本工具创建且未另作修改的项目配置。
+如只需保护一个项目，可跳过用户级配置，选择 Codex 项目检查。IDIA 仅创建所选项目内的 `.codex/hooks.json`，保留已有同名文件。在 Codex 审核并信任后再创建任务。停用时在客户端禁用相应钩子，或移除 IDIA 创建且未经修改的项目配置。详见 [Codex Hooks 文档](https://learn.chatgpt.com/docs/hooks)。
+
+### 引导 WorkBuddy 选择工具
 
 WorkBuddy 支持的项目可通过工作目录内的 [项目规则](https://www.workbuddy.cn/docs/ide/User-guide/Rules) 指定已有连接器，使日常问题无需重复写工具名。项目规则引导 Agent 选择工具，不能禁止应用绕行。模拟案卷的专用工具与固定样本说明见 [WorkBuddy 示例](Examples/WorkBuddyCase/README.md)。
 
@@ -35,9 +64,15 @@ WorkBuddy 支持的项目可通过工作目录内的 [项目规则](https://www.
 ```sh
 swift build --product idia-mcp
 python3 Scripts/test-gateway.py .build/debug/idia-mcp
+swift build -c release --product idia-hook
+python3 Scripts/test-codex-hook.py .build/release/idia-hook
+python3 Scripts/test-client-hook.py .build/release/idia-hook
+/bin/zsh Scripts/test-auto-setup.zsh
 ```
 
-测试脚本会创建临时样本并启动实际子进程，在模拟服务端检查收到的原始消息，同时核对返回文本和审计日志。10 组检查覆盖本地文件越界、符号链接和硬链接、消息双向脱敏、文本分段、发现列表、资源前缀、拒绝策略、取消和协议错误。审批功能自动测试了过长预览的拒绝路径，弹窗的实际点击需要在登录的 Mac 图形会话中验证。
+网关测试会创建临时样本并启动实际子进程，在模拟服务端检查收到的消息，同时核对返回文本和审计日志。覆盖文件越界、符号链接和硬链接、双向脱敏、文本分段、发现列表、资源前缀、拒绝策略、取消和协议错误。钩子测试使用模拟事件，客户端实际加载和授权需另行验证。审批弹窗的点击需要在登录的 Mac 图形会话中验证。
+
+要体验逐次确认，可先运行 `python3 Scripts/make-demo.py` 生成仅适用于本机的配置，再运行 `python3 Scripts/demo-approval.py`，尝试读取示例文件 `brief.txt`。移动项目后需重新生成配置。
 
 ## 给 Agent 提供本地只读工具
 

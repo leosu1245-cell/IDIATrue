@@ -2,15 +2,28 @@ import Foundation
 import AppKit
 import IDIACore
 
-// Synchronous command hook. Never emit an "allow" decision or pass event data to
-// another process. Exit 2 blocks both events under the Codex command contract.
+// Synchronous command hook. The caller selects the protocol, never the payload.
+// No hook grants tool permissions, rewrites commands or forwards event data.
 private enum HookError: Error { case invalid, unsafe, tooLarge }
 private typealias Object = [String: Any]
+
+private enum Client: String {
+    case codex = "Codex", cursor = "Cursor", claude = "Claude Code"
+
+    init?(_ arguments: [String]) {
+        switch arguments {
+        case []: self = .codex
+        case ["--cursor"]: self = .cursor
+        case ["--claude-code"]: self = .claude
+        default: return nil
+        }
+    }
+}
 
 private enum Event: String {
     case prompt = "UserPromptSubmit"
     case tool = "PreToolUse"
-    var auditLabel: String { self == .prompt ? "Codex · Prompt" : "Codex · Tool" }
+    var label: String { self == .prompt ? "Prompt" : "Tool" }
 }
 
 private func validateStore() throws {
@@ -115,7 +128,7 @@ private struct Inspection {
     }
 }
 
-private func audit(_ event: Event, count: Int) throws {
+private func audit(_ client: Client, _ event: Event, count: Int) throws {
     try FileManager.default.createDirectory(at: RuleStore.folder, withIntermediateDirectories: true,
                                             attributes: [.posixPermissions: 0o700])
     let directory = open(RuleStore.folder.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
@@ -131,8 +144,8 @@ private func audit(_ event: Event, count: Int) throws {
     guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_uid == getuid(),
           info.st_nlink == 1, info.st_mode & 0o077 == 0 else { throw HookError.unsafe }
     let record: Object = [
-        "timestamp": ISO8601DateFormatter().string(from: Date()), "method": "Codex",
-        "tool": event.auditLabel, "direction": "request", "decision": "deny", "count": count
+        "timestamp": ISO8601DateFormatter().string(from: Date()), "method": client.rawValue,
+        "tool": client.rawValue + " · " + event.label, "direction": "request", "decision": "deny", "count": count
     ]
     var line = try JSONSerialization.data(withJSONObject: record)
     line.append(10)
@@ -153,51 +166,100 @@ private func showGuard() {
         Notification.Name("cc.idia.iora.agentGuardHit"), object: nil, userInfo: nil, deliverImmediately: true)
 }
 
-private func process() throws -> Bool {
+private func readPayload() throws -> Object {
     let limit = 4 * 1024 * 1024
     var input = Data()
     while let part = try FileHandle.standardInput.read(upToCount: min(65_536, limit + 1 - input.count)), !part.isEmpty {
         input.append(part)
         guard input.count <= limit else { throw HookError.tooLarge }
     }
-    guard let payload = try JSONSerialization.jsonObject(with: input) as? Object,
-          let name = payload["hook_event_name"] as? String, !name.isEmpty else { throw HookError.invalid }
-    guard let event = Event(rawValue: name) else { return false }
+    guard let payload = try JSONSerialization.jsonObject(with: input) as? Object else { throw HookError.invalid }
+    return payload
+}
+
+private func process(_ payload: Object, client: Client, event: Event) throws -> Bool {
     let value: Any
+    var paths = [String]()
     switch event {
     case .prompt:
         guard let prompt = payload["prompt"] as? String else { throw HookError.invalid }
         value = prompt
+        // Both clients can supply attachment metadata. Treat paths as text
+        // only. Never open a file named by an untrusted hook payload.
+        if client != .codex, let raw = payload["attachments"] {
+            guard let attachments = raw as? [Object], attachments.count <= 20_000 else { throw HookError.invalid }
+            for item in attachments {
+                guard let type = item["type"] as? String,
+                      (client == .cursor ? ["file", "rule"] : ["image", "document"]).contains(type)
+                else { throw HookError.invalid }
+                if client == .claude, item["file_path"] == nil { continue }
+                guard let path = item["file_path"] as? String, !path.isEmpty else { throw HookError.invalid }
+                paths.append(path)
+            }
+        }
     case .tool:
-        guard let arguments = payload["tool_input"] else { throw HookError.invalid }
+        guard let arguments = payload["tool_input"], client == .codex || arguments is Object
+        else { throw HookError.invalid }
         value = arguments
     }
     try validateStore()
     let settings = try GuardSettings.load()
     var inspection = Inspection(terms: try RuleStore.enabledTerms())
-    let count = try inspection.inspect(value)
+    var count = try inspection.inspect(value)
+    for path in paths { count += try inspection.inspect(path) }
     guard count > 0 else { return false }
-    // All three UI policies block a Codex match. An "allow" rewrite would
+    // All three UI policies block a hook match. An "allow" rewrite would
     // authorize the action. The gateway's redaction and approval are separate.
     defer { if settings.showOnMatch { showGuard() } }
-    try audit(event, count: count)
+    try audit(client, event, count: count)
     return true
 }
 
-private func block(_ message: String) -> Never {
+private let client = Client(Array(CommandLine.arguments.dropFirst()))
+private let failure = "IDIA could not complete the local privacy check. The request was blocked."
+
+private func block(_ message: String, event: Event? = nil) -> Never {
+    if client == .cursor {
+        // Only beforeSubmitPrompt uses this schema. The message is a fixed
+        // local string, never prompt text or client-provided metadata.
+        FileHandle.standardOutput.write(Data("{\"continue\":false,\"user_message\":\"\(message)\"}\n".utf8))
+        exit(0)
+    }
+    if client == .claude, event == .prompt {
+        // Ask Claude Code to omit the original prompt from its block notice.
+        // Exit 2 still blocks in older versions that ignore this field.
+        FileHandle.standardOutput.write(Data("""
+        {"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","suppressOriginalPrompt":true}}
+
+        """.utf8))
+    }
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(2)
 }
 
-// Codex reports an external timeout as an execution error, not a policy
-// denial. Finish with exit 2 before the project's 15-second deadline.
+// Return a protocol-specific denial before the host's 15-second deadline.
 DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 10) {
-    block("IDIA could not complete the local privacy check. The request was blocked.")
+    block(failure)
 }
 
+private var event: Event?
 do {
-    if try process() { block("IDIA blocked sensitive input. Review and redact it locally before retrying.") }
-    FileHandle.standardOutput.write(Data("{}\n".utf8))
+    guard let client else { throw HookError.invalid }
+    let payload = try readPayload()
+    guard let name = payload["hook_event_name"] as? String, !name.isEmpty else { throw HookError.invalid }
+    if client == .cursor {
+        // Cursor's tool hooks require an explicit permission decision. Do
+        // not install them or treat their schema as a prompt submission.
+        guard name == "beforeSubmitPrompt" else { throw HookError.invalid }
+        event = .prompt
+    } else {
+        event = Event(rawValue: name)
+        guard event != nil || client == .codex else { throw HookError.invalid }
+    }
+    if let event, try process(payload, client: client, event: event) {
+        block("IDIA blocked sensitive input. Review and redact it locally before retrying.", event: event)
+    }
+    FileHandle.standardOutput.write(Data((client == .cursor ? "{\"continue\":true}\n" : "{}\n").utf8))
 } catch {
-    block("IDIA could not complete the local privacy check. The request was blocked.")
+    block(failure, event: event)
 }

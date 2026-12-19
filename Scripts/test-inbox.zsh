@@ -17,12 +17,16 @@ func L(_ zh: String, _ en: String) -> String { en }
     @MainActor static func main() async throws {
         let root = ProcessInfo.processInfo.environment["CFFIXED_USER_HOME"]!
         let fm = FileManager.default
+        // cfprefsd can cache the "monitor" domain across temporary HOME values.
+        let suite = "cc.idia.iora.inbox-test." + UUID().uuidString
+        let settings = UserDefaults(suiteName: suite)!
+        defer { settings.removePersistentDomain(forName: suite) }
         let expected = URL(fileURLWithPath: root).resolvingSymlinksInPath()
         guard root.hasPrefix("/private/tmp/IDIA-folder-test."), fm.homeDirectoryForCurrentUser.resolvingSymlinksInPath().path == expected.path,
-            RuleStore.folder.resolvingSymlinksInPath().path.hasPrefix(expected.path + "/"), UserDefaults.standard.string(forKey: "guardFolderKey") == nil
+            RuleStore.folder.resolvingSymlinksInPath().path.hasPrefix(expected.path + "/"), settings.string(forKey: "guardFolderKey") == nil
         else { print("Refusing non-isolated test"); exit(2) }
         try GuardSettings(action:.redact, showOnMatch:true).save()
-        let guardUI = AgentFolders()
+        let guardUI = AgentFolders(defaults: settings)
         guardUI.enable()
         precondition(guardUI.enabled)
         func submit(_ name: String) throws {
@@ -49,7 +53,7 @@ func L(_ zh: String, _ en: String) -> String { en }
         precondition(blocked == 2 && guardUI.attention == 3)
         guardUI.pause()
         try GuardSettings(action:.redact, showOnMatch:true).save()
-        let afterRestart = AgentFolders()
+        let afterRestart = AgentFolders(defaults: settings)
         afterRestart.enable()
         try await Task.sleep(for:.seconds(5))
         let unchanged = try files().count

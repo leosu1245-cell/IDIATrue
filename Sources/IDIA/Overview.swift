@@ -58,6 +58,7 @@ struct Overview:View {
     private var studioHeight:CGFloat { min(406,max(270,height*0.43)) }
     private var enabled:Int { monitor.apps.filter(\.enabled).count }
     private var reminder:String {
+        if !monitor.scanned { return L("识别中","Checking") }
         if enabled == 0 { return L("未开启","Off") }
         if !monitor.trusted { return L("需要授权","Needs permission") }
         return L("已开启 \(enabled) 个应用","\(enabled) enabled")
@@ -160,13 +161,17 @@ struct Overview:View {
                     }.foregroundStyle(Color.secondaryInk).padding(.vertical,7).padding(.horizontal,8)
                 }.buttonStyle(SurfaceAction())
             }.padding(.horizontal,2).padding(.bottom,compact ? 6:12)
-            line(.gateway,L("管理 Agent 的隐私规则和文件交付","Manage Agent rules and protected files"),
-                 gatewayReady ? L("管理防护","Manage"):L("组件不可用","Unavailable"))
+            if monitor.needsPermission {
+                DraftAccess().padding(.horizontal, 7).padding(.vertical, 12)
+                separator
+            }
+            line(.gateway,L("内置隐私规则，自动识别常用 Agent","Built-in rules and automatic agent detection"),
+                 gatewayReady ? L("查看防护","View coverage"):L("组件不可用","Unavailable"))
             separator
             line(.browser,L("审查网页中的草稿与附件","Review drafts and attachments on supported sites"),
                  browserReady ? L("扩展已准备","Files ready"):L("设置扩展","Set up extension"))
             separator
-            line(.desktop,L("在选定应用的输入框中提醒你","Check drafts in selected apps"),reminder)
+            line(.desktop,L("管理本机应用的输入提醒","Manage alerts in desktop apps"),reminder)
         }
     }
 
