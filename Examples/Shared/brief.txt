@@ -1,0 +1,5 @@
+Synthetic sample for IDIA
+Project: Ocean Finch
+Contact: alex@example.com
+Phone: +1 (202) 555-0147
+API_KEY=demo-only-fictional-000

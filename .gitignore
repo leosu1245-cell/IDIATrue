@@ -1,0 +1,15 @@
+.build/
+.swiftpm/
+dist/
+.DS_Store
+Reference/
+*.xcuserstate
+xcuserdata/
+Backups/
+Examples/IDIA-demo.json
+Examples/IDIA-*.docx
+*.idiarecovery
+.env
+.env.*
+__pycache__/
+*.pyc
