@@ -13,7 +13,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-MCP = "/Applications/IDIA by IORA.app/Contents/MacOS/idia-mcp"
+MCP = "/Applications/IORA.app/Contents/MacOS/idia-mcp"
 READ, EDIT = "idia_case_read", "idia_case_edit"
 APP = Path(sys.argv[1]).resolve()
 FIXTURES = Path(sys.argv[2]).resolve()
@@ -96,8 +96,8 @@ def test(folder):
         assert not list(out.iterdir())
         for _ in range(2):
             message = call(EDIT, {"review":REVIEW})
-            assert "IDIA-042-复核稿-" in message and str(folder) not in message
-        docs = list(out.glob("IDIA-042-复核稿*.docx"))
+            assert "IORA-042-复核稿-" in message and str(folder) not in message
+        docs = list(out.glob("IORA-042-复核稿*.docx"))
         assert len(docs) == 2 and (sha(src), sha(template)) == before
         with zipfile.ZipFile(template) as base, zipfile.ZipFile(docs[0]) as edited:
             assert base.namelist() == edited.namelist()

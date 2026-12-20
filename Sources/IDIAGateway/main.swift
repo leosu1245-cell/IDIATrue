@@ -18,6 +18,6 @@ do {
     case GateError.transport: reason = "Transport closed or message size limit exceeded."
     default: reason = "Invalid policy, local rules, folder or server. Run idia-mcp --help."
     }
-    FileHandle.standardError.write(Data("IDIA: \(reason)\n".utf8))
+    FileHandle.standardError.write(Data("IORA: \(reason)\n".utf8))
     exit(1)
 }

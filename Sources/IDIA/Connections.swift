@@ -155,7 +155,7 @@ struct GatewayView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             HStack(alignment: .center, spacing: 16) {
-                Header(Route.gateway.title, L("在本机检查敏感信息，照常使用你的 AI 应用。","IDIA checks for sensitive details locally as you use your AI apps."))
+                Header(Route.gateway.title, L("在本机检查敏感信息，照常使用你的 AI 应用。","IORA checks for sensitive details locally as you use your AI apps."))
                 Button { showAdvanced = false; settingsOpen = true } label: {
                     Label(L("防护设置","Protection settings"), systemImage: "slider.horizontal.3")
                 }.buttonStyle(CTA()).fixedSize()
@@ -201,7 +201,7 @@ struct GatewayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 17) {
                     PrivacyRules { settingsOpen = false; w.route = .tags }
-                    Text(L("上述规则用于安全文件夹和经过 IDIA 的工具。发送前检查发现敏感信息时会阻止提交。输入提醒只会提醒你。","These choices apply to safe folders and tools routed through IDIA. Pre-submit checks block sensitive content. Draft alerts only notify you.")).small()
+                    Text(L("上述规则用于安全文件夹和经过 IORA 的工具。发送前检查发现敏感信息时会阻止提交。输入提醒只会提醒你。","These choices apply to safe folders and tools routed through IORA. Pre-submit checks block sensitive content. Draft alerts only notify you.")).small()
                     Divider()
                     DisclosureGroup(isExpanded: $showAdvanced) {
                         advanced.padding(.top, 16)
@@ -294,7 +294,7 @@ struct GatewayView: View {
             HStack(spacing: 15) {
                 Label("Agent", systemImage: "person.crop.circle")
                 connectionLine
-                Label("IDIA", systemImage: "checkmark.shield.fill").foregroundStyle(Color.iris)
+                Label("IORA", systemImage: "checkmark.shield.fill").foregroundStyle(Color.iris)
                 connectionLine
                 Label(mode == 0 ? L("本地工具","Local tools") : L("外部服务","MCP server"),
                       systemImage: mode == 0 ? "folder" : "server.rack")

@@ -41,7 +41,7 @@ def execute(name, args, frames):
     assert not any(value in p.stdout + p.stderr for value in ["sample@example.org", "13800001234"])
     return p
 sample = "联系 sample@example.org 和 13800001234"
-expected = "/Applications/IDIA by IORA.app/Contents/MacOS/"
+expected = "/Applications/IORA.app/Contents/MacOS/"
 for file, event, args in [
         (".codex/hooks.json", "UserPromptSubmit", []),
         (".cursor/hooks.json", "beforeSubmitPrompt", ["--cursor"]),

@@ -20,10 +20,10 @@ struct PrivacyRules: View {
                 Text(detail(policy.action)).small()
                 Divider()
                 HStack(spacing: 20) {
-                    Label(L("发现敏感信息时打开 IDIA","Open IDIA on a match"), systemImage: "macwindow.badge.plus")
+                    Label(L("发现敏感信息时打开 IORA","Open IORA on a match"), systemImage: "macwindow.badge.plus")
                         .font(.system(size: 14, weight: .medium))
                     Spacer()
-                    Toggle(L("发现敏感信息时打开 IDIA","Open IDIA on a match"), isOn: Binding(get: { policy.showOnMatch },
+                    Toggle(L("发现敏感信息时打开 IORA","Open IORA on a match"), isOn: Binding(get: { policy.showOnMatch },
                         set: { save(GuardSettings(action: policy.action, showOnMatch: $0)) }))
                         .labelsHidden().toggleStyle(.switch).controlSize(.small)
                 }
@@ -144,7 +144,7 @@ struct SafeFolders: View {
             if !folders.status.isEmpty { Text(folders.status).foregroundStyle(Color.iris).font(.system(size: 13, weight: .medium)) }
             if !folders.error.isEmpty { Text(folders.error).foregroundStyle(Color.mauve).font(.system(size: 13)) }
             Divider()
-            Text(L("IDIA 运行时会自动检查新文件。没有识别出的信息会保留在副本中，分享前请核对。","IDIA checks new files while open. Copies retain anything missed by the scanner. Review them before sharing.")).small()
+            Text(L("IORA 运行时会自动检查新文件。没有识别出的信息会保留在副本中，分享前请核对。","IORA checks new files while open. Copies retain anything missed by the scanner. Review them before sharing.")).small()
             DisclosureGroup(L("支持哪些文件？","Which files are supported?"), isExpanded: $showLimits) {
                 Text(L("只检查直接放入收件夹、大小不超过 8 MB 的 TXT、MD 和简单 DOCX 文件。Word 副本只保留正文。暂停检查不会撤回已分享的副本。","Place TXT, MD or simple DOCX files up to 8 MB directly in the inbox. Word copies keep body text only. Pausing does not recall shared copies.")).small().padding(.top, 8)
             }.font(.system(size: 13, weight: .medium))
@@ -153,7 +153,7 @@ struct SafeFolders: View {
             Button(L("取消","Cancel"), role: .cancel) {}
             Button(L("创建并启用","Create and enable")) { folders.enable() }
         } message: {
-            Text(L("原件保存在收件夹，按规则处理的副本会放进共享文件夹。未发现敏感信息时，副本会保留原文。IDIA 不会替任何应用申请文件访问权限。","Originals stay in the inbox. Copies go into the shared folder under your current rules. With no matches, the text is unchanged. No app is granted file access."))
+            Text(L("原件保存在收件夹，按规则处理的副本会放进共享文件夹。未发现敏感信息时，副本会保留原文。IORA 不会替任何应用申请文件访问权限。","Originals stay in the inbox. Copies go into the shared folder under your current rules. With no matches, the text is unchanged. No app is granted file access."))
         }
     }
 
@@ -201,9 +201,9 @@ struct ProjectChecks: View {
 
     private func install(_ folder: URL) {
         hookFailed = true
-        let program = "/Applications/IDIA by IORA.app/Contents/MacOS/idia-hook"
-        guard FileManager.default.isExecutableFile(atPath: program) else {
-            hookMessage = L("请先把本版 IDIA 安装到“应用程序”。","Install this version in Applications first.")
+        guard Bundle.main.bundleURL.path == AppInstallation.current.path,
+              FileManager.default.isExecutableFile(atPath: AppInstallation.hookPath) else {
+            hookMessage = L("请将 IORA.app 放入「应用程序」文件夹，然后从那里打开。","Move IORA.app to Applications and open it there.")
             return
         }
         do {
@@ -213,22 +213,30 @@ struct ProjectChecks: View {
         } catch ProjectHook.Failure.globalScope {
             hookMessage = L("请选择独立项目，不能使用主目录或 Codex 全局配置目录。","Choose a project, outside your home root and global Codex configuration.")
         } catch ProjectHook.Failure.existing {
-            hookMessage = L("已有 hooks.json，已保留。未添加 IDIA 检查。","Kept existing hooks.json. IDIA checks were not added.")
+            hookMessage = L("已有 hooks.json，已保留。未添加 IORA 检查。","Kept existing hooks.json. IORA checks were not added.")
         } catch {
             hookMessage = L("无法创建配置。请选择可写的本机项目目录。","Could not create the configuration. Choose a writable local project.")
         }
     }
 }
 
-func workBuddyConfigured() -> Bool {
-    let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".workbuddy/mcp.json")
-    let fd = open(url.path, O_RDONLY | O_NONBLOCK | O_NOFOLLOW_ANY | O_CLOEXEC)
-    guard fd >= 0 else { return false }
+// A custom connector may share WorkBuddy's settings with several unrelated servers.
+func workBuddyGatewayStatus() -> AgentHookSetup.Status? {
+    let path = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".workbuddy/mcp.json").path
+    // Foundation shortens these two system paths. Keep user-controlled links disallowed.
+    let nativePath = path.hasPrefix("/var/") || path.hasPrefix("/tmp/") ? "/private" + path : path
+    let fd = open(nativePath, O_RDONLY | O_NONBLOCK | O_NOFOLLOW_ANY | O_CLOEXEC)
+    guard fd >= 0 else { return nil }
     defer { close(fd) }
     var s = stat()
-    guard fstat(fd, &s) == 0, s.st_mode & S_IFMT == S_IFREG, s.st_uid == getuid(), s.st_size <= 1_048_576,
-          let data = try? FileHandle(fileDescriptor: fd, closeOnDealloc: false).read(upToCount: 1_048_577),
+    guard fstat(fd, &s) == 0, s.st_mode & S_IFMT == S_IFREG, s.st_nlink == 1, s.st_uid == getuid(),
+          s.st_mode & 0o022 == 0, s.st_size <= 1_048_576,
+          let data = try? FileHandle(fileDescriptor: fd, closeOnDealloc: false).read(upToCount: 1_048_577), data.count == s.st_size,
           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-          let servers = obj["mcpServers"] as? [String: Any] else { return false }
-    return servers.values.contains { ($0 as? [String: Any])?["command"] as? String == "/Applications/IDIA by IORA.app/Contents/MacOS/idia-mcp" }
+          let servers = obj["mcpServers"] as? [String: Any] else { return nil }
+    let commands = servers.values.compactMap { ($0 as? [String: Any])?["command"] as? String }
+    if commands.contains(AppInstallation.legacyGatewayPath) { return .legacy }
+    guard commands.contains(AppInstallation.gatewayPath),
+          FileManager.default.isExecutableFile(atPath: AppInstallation.gatewayPath) else { return nil }
+    return .prepared
 }

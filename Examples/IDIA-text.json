@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "idia": {
-      "command": "/Applications/IDIA by IORA.app/Contents/MacOS/idia-mcp",
-      "args": []
-    }
-  }
-}

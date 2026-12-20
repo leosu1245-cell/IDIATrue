@@ -28,14 +28,14 @@
     secret:l("凭据","Secret","憑證"), custom:l("自定义词","Private term","自訂詞")
   };
   const failure = {
-    connection: l("无法连接到 IDIA。请检查扩展连接。","Cannot reach IDIA. Check the extension connection.","無法連線到 IDIA。請檢查擴充功能連線。"),
+    connection: l("无法连接到 IORA。请检查扩展连接。","Cannot reach IORA. Check the extension connection.","無法連線到 IORA。請檢查擴充功能連線。"),
     changed: l("内容或规则已改变，请重试。","The content or rules changed. Try again.","內容或規則已變更，請重試。"),
     ambiguous: l("无法确定发送哪个草稿，请在目标输入框中按回车键。","More than one draft is visible. Press Enter in the intended editor.","無法確定要傳送哪份草稿，請在目標輸入框中按 Enter。"),
-    format: l("请在 IDIA 中手动检查该文件。","Review this file manually in IDIA.","請在 IDIA 中手動檢查此檔案。"),
-    size: l("内容超出浏览器限制。请在 IDIA 中处理。","Browser limit exceeded. Review in IDIA.","內容超出瀏覽器限制。請在 IDIA 中處理。"),
-    recoveryKey: l("请先在 IDIA 的“浏览器保护”中重新准备扩展，再试一次。","Run extension setup again in IDIA’s Browser protection, then retry.","請先在 IDIA 的「瀏覽器保護」中重新準備擴充功能，再試一次。"),
-    recoveryFormat: l("此格式无法附加恢复数据，请使用 IDIA 主应用。","Recovery is unavailable for this format. Use the IDIA app.","此格式無法附加復原資料，請使用 IDIA 主應用程式。"),
-    blocked: l("无法完成检查或写回。请在 IDIA 中手动处理。","Review or writeback failed. Use the IDIA app.","無法完成檢查或寫回。請在 IDIA 中手動處理。")
+    format: l("请在 IORA 中手动检查该文件。","Review this file manually in IORA.","請在 IORA 中手動檢查此檔案。"),
+    size: l("内容超出浏览器限制。请在 IORA 中处理。","Browser limit exceeded. Review in IORA.","內容超出瀏覽器限制。請在 IORA 中處理。"),
+    recoveryKey: l("请先在 IORA 的“浏览器保护”中重新准备扩展，再试一次。","Run extension setup again in IORA’s Browser protection, then retry.","請先在 IORA 的「瀏覽器保護」中重新準備擴充功能，再試一次。"),
+    recoveryFormat: l("此格式无法附加恢复数据，请使用 IORA 主应用。","Recovery is unavailable for this format. Use the IORA app.","此格式無法附加復原資料，請使用 IORA 主應用程式。"),
+    blocked: l("无法完成检查或写回。请在 IORA 中手动处理。","Review or writeback failed. Use the IORA app.","無法完成檢查或寫回。請在 IORA 中手動處理。")
   };
   const blocked = l("继续拦截","Keep blocked","保持攔截");
   const checking = l("正在本机检查…","Reviewing on this Mac…","正在本機檢查…");
@@ -165,7 +165,7 @@
     dismiss();
     const {host, root} = surface();
     notification = host;
-    const box = node(root, "div", "IDIA · " + message, "notice");
+    const box = node(root, "div", "IORA · " + message, "notice");
     box.setAttribute("role", "status");
     if (!persistent) timer = setTimeout(dismiss, 5500);
   }
@@ -180,7 +180,7 @@
     dismiss();
     const {host, root} = surface();
     const dialog = node(root, "dialog");
-    node(dialog, "div", "IDIA  /  by IORA", "brand");
+    node(dialog, "div", "IORA", "brand");
     const title = file ? file.name : l("发送前审查","Review before sharing","傳送前審查");
     node(dialog, "h2", title).id = "title";
     dialog.setAttribute("aria-labelledby", "title");
@@ -344,7 +344,7 @@
         if (!Object.hasOwn(mime, result.ext)) fail();
         const bytes = Uint8Array.from(atob(result.data), c => c.charCodeAt(0));
         if (!bytes.length) fail();
-        transfer.items.add(new File([bytes], "IDIA-" + crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,"0") + "." + result.ext,
+        transfer.items.add(new File([bytes], "IORA-" + crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,"0") + "." + result.ext,
           {type:mime[result.ext]}));
       }
     }

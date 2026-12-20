@@ -4,7 +4,7 @@ set -euo pipefail
 source_dir="${0:A:h}"
 app=${1:A}
 bin=${2:A}
-contents="$app/Contents/PlugIns/IDIA Safari.appex/Contents"
+contents="$app/Contents/PlugIns/IORA Safari.appex/Contents"
 resources="$contents/Resources"
 mkdir -p "$contents/MacOS" "$resources"
 /bin/cp "$source_dir/Safari/Info.plist" "$contents/Info.plist"

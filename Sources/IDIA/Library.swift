@@ -85,7 +85,7 @@ struct RestoreView: View {
                 LibraryDivider().padding(.vertical, 4)
                 BackupForm(source: nil)
             }.panel(24)
-            Label(L("请使用 IDIA 2 生成的完整副本。修改恢复数据或转换文件格式可能导致无法还原。", "Use an intact copy from IDIA 2. Editing the recovery data or converting the file may prevent recovery."),
+            Label(L("请选择含有恢复数据的完整副本。修改恢复数据或转换文件格式可能导致无法还原。", "Use an intact copy with recovery data. Editing the recovery data or converting the file may prevent recovery."),
                   systemImage: "info.circle").small().padding(.horizontal, 3)
         }
     }
@@ -433,7 +433,7 @@ struct SettingsView: View {
             DisclosureGroup(isExpanded: $showAbout) {
                 HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("IDIA by IORA").font(.system(size: 15, weight: .semibold))
+                        Text("IORA").font(.system(size: 15, weight: .semibold))
                         HStack(spacing: 8) {
                             if let version { Text(version).small() }
                             Text(L("预览版", "Preview")).small()
@@ -446,13 +446,13 @@ struct SettingsView: View {
                             Image(systemName: "arrow.up.right").accessibilityHidden(true)
                         }
                     }.buttonStyle(.plain).foregroundStyle(Color.iris)
-                        .accessibilityLabel(L("访问 IDIA 官网", "Visit the IDIA website"))
+                        .accessibilityLabel(L("访问 IORA 官网", "Visit the IORA website"))
                     Button { w.tour = true } label: {
                         Label(L("重看交互指南", "Replay guided demo"), systemImage: "play.circle")
                     }.buttonStyle(CTA()).fixedSize()
                 }.padding(.top, 14)
             } label: {
-                Text(L("关于 IDIA 与交互指南", "About IDIA and guided demo"))
+                Text(L("关于 IORA 与交互指南", "About IORA and guided demo"))
                     .font(.system(size: 14, weight: .medium)).foregroundStyle(Color.ink)
             }.padding(.horizontal, 4)
         }
@@ -548,7 +548,7 @@ struct BackupForm: View {
             .accessibilityValue(expanded ? L("已展开", "Expanded") : L("已折叠", "Collapsed"))
             if expanded {
                 Text(creating
-                     ? L("备份包含完整原件，可在另一台装有 IDIA 2 的 Mac 上打开。密码遗失后无法找回。", "This backup includes the entire original. You can open it on another Mac with IDIA 2. Lost passwords cannot be recovered.")
+                     ? L("备份包含完整原件，可在另一台装有 IORA 的 Mac 上打开。密码遗失后无法找回。", "This backup includes the entire original. You can open it on another Mac with IORA. Lost passwords cannot be recovered.")
                      : L("输入创建备份时设置的密码，然后选择备份文件。", "Enter the password you used to create the backup, then choose the file.")).small()
                 HStack(alignment: .bottom, spacing: 14) {
                     passwordField(L("备份密码", "Backup password"), value: $password, index: 1)
@@ -600,7 +600,7 @@ struct BackupForm: View {
 
     private func perform() {
         if let source {
-            guard let location = w.destination("IDIA-" + String(UUID().uuidString.prefix(6)) + ".idiarecovery") else { return }
+            guard let location = w.destination("IORA-" + String(UUID().uuidString.prefix(6)) + ".idiarecovery") else { return }
             do {
                 let data = try PortableBackup.create(source, password: password)
                 try data.write(to: location, options: .withoutOverwriting)

@@ -1,12 +1,32 @@
 import Foundation
 import Darwin
 
+/// Only fixed installation paths may be written to agent configuration files.
+/// Older clients can still point at an IDIA bundle installed alongside IORA.
+public enum AppInstallation {
+    public static let current = URL(fileURLWithPath: "/Applications/IORA.app", isDirectory: true)
+    public static let legacy = URL(fileURLWithPath: "/Applications/IDIA by IORA.app", isDirectory: true)
+    public static let hookPath = current.appendingPathComponent("Contents/MacOS/idia-hook").path
+    public static let legacyHookPath = legacy.appendingPathComponent("Contents/MacOS/idia-hook").path
+    public static let gatewayPath = current.appendingPathComponent("Contents/MacOS/idia-mcp").path
+    public static let legacyGatewayPath = legacy.appendingPathComponent("Contents/MacOS/idia-mcp").path
+
+    public static var installed: URL? {
+        [current, legacy].first { Bundle(url: $0)?.bundleIdentifier == "cc.idia.iora.mac" }
+    }
+}
+
 /// A project-only, synchronous Codex hook. Trust is always left to the client.
 /// Existing configuration is never parsed, merged into or replaced.
 public enum ProjectHook {
     public enum Failure: Error { case folder, globalScope, existing, write }
-    public static let command = "'/Applications/IDIA by IORA.app/Contents/MacOS/idia-hook'"
+    public static let command = "'\(AppInstallation.hookPath)'"
+    static let legacyCommand = "'\(AppInstallation.legacyHookPath)'"
     public static func configuration() throws -> Data {
+        try configuration(command: command)
+    }
+
+    static func configuration(command: String) throws -> Data {
         let commandHook: [String: Any] = ["type": "command", "command": command, "timeout": 15]
         let group = [["hooks": [commandHook]]]
         return try JSONSerialization.data(withJSONObject: [

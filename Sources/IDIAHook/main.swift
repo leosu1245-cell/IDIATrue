@@ -155,9 +155,7 @@ private func audit(_ client: Client, _ event: Event, count: Int) throws {
 }
 
 private func showGuard() {
-    let app = URL(fileURLWithPath: "/Applications/IDIA by IORA.app", isDirectory: true)
-    guard let link = URL(string: "idia-iora://agent-guard"),
-          Bundle(url: app)?.bundleIdentifier == "cc.idia.iora.mac" else { return }
+    guard let app = AppInstallation.installed, let link = URL(string: "idia-iora://agent-guard") else { return }
     let config = NSWorkspace.OpenConfiguration()
     config.activates = true
     config.addsToRecentItems = false
@@ -216,7 +214,7 @@ private func process(_ payload: Object, client: Client, event: Event) throws -> 
 }
 
 private let client = Client(Array(CommandLine.arguments.dropFirst()))
-private let failure = "IDIA could not complete the local privacy check. The request was blocked."
+private let failure = "IORA could not complete the local privacy check. The request was blocked."
 
 private func block(_ message: String, event: Event? = nil) -> Never {
     if client == .cursor {
@@ -257,7 +255,7 @@ do {
         guard event != nil || client == .codex else { throw HookError.invalid }
     }
     if let event, try process(payload, client: client, event: event) {
-        block("IDIA blocked sensitive input. Review and redact it locally before retrying.", event: event)
+        block("IORA blocked sensitive input. Review and redact it locally before retrying.", event: event)
     }
     FileHandle.standardOutput.write(Data((client == .cursor ? "{\"continue\":true}\n" : "{}\n").utf8))
 } catch {

@@ -75,7 +75,7 @@ struct DesktopView: View {
                         row(app)
                     }
                 }.padding(.horizontal, 10).panel(10)
-                Text(L("聊天以外的多行输入框也可能被检查。IDIA 不记录按键，替换前会请你确认。","Other multiline editors may also be checked. IDIA does not log keystrokes. It verifies the app, field and draft before replacing text.")).small()
+                Text(L("聊天以外的多行输入框也可能被检查。IORA 不记录按键，替换前会请你确认。","Other multiline editors may also be checked. IORA does not log keystrokes. It verifies the app, field and draft before replacing text.")).small()
             }
 
         }

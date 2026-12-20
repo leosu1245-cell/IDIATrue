@@ -1,4 +1,4 @@
-# IDIA
+# IORA
 
 English is now the default language for this repository.
 

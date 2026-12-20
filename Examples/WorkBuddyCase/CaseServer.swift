@@ -5,7 +5,7 @@ import IDIACore
 import IDIAFiles
 
 private typealias Object = [String: Any]
-private let gateway = "/Applications/IDIA by IORA.app/Contents/MacOS/idia-mcp"
+private let gateway = "/Applications/IORA.app/Contents/MacOS/idia-mcp"
 private let fixtureHash = "b3a384aebeeb828439b81d81261033dba846c2cd4eba4d59d4fa7a805cdf3315"
 private let rulesHash = "3b8ec7018ee9582e83ab1de42d531c33d525ba9520109332e38d087ccbbac1c6"
 private let readTool = "idia_case_read", editTool = "idia_case_edit"
@@ -205,14 +205,14 @@ private struct CaseFile {
         archive.entries[i].data = Data(xml.utf8)
         let final = try archive.encoded()
         try validate(final)
-        let name = "IDIA-042-复核稿-\(UUID().uuidString.prefix(8)).docx"
+        let name = "IORA-042-复核稿-\(UUID().uuidString.prefix(8)).docx"
         try writeNew(final, in: output, name: name)
         return name
     }
 }
 
 private let tools: [Object] = [
-    ["name": readTool, "description": "读取唯一的 CASE-042 模拟案卷。表格每行一条记录，返回内容已由 IDIA 审查。无需参数。",
+    ["name": readTool, "description": "读取唯一的 CASE-042 模拟案卷。表格每行一条记录，返回内容已由 IORA 审查。无需参数。",
      "inputSchema": ["type":"object","properties":Object(),"additionalProperties":false] as Object,
      "annotations": ["readOnlyHint":true]],
     ["name": editTool, "description": "同一连接先调用 idia_case_read，再将中文复核意见写入独立脱敏 Word 副本。review 使用纯文本，换行分段，不含链接、个人信息或路径。",
@@ -249,7 +249,7 @@ private func serve(_ source: String, _ template: String, _ output: String) throw
                 try require(!initialized)
                 initialized = true
                 result = ["protocolVersion": params["protocolVersion"] as? String ?? "2025-11-25",
-                          "serverInfo": ["name":"IDIA WorkBuddy Case", "version":"1.0"], "capabilities":capabilities]
+                          "serverInfo": ["name":"IORA WorkBuddy Case", "version":"1.0"], "capabilities":capabilities]
             case "server/discover" where modern:
                 result = ["supportedVersions":["2026-07-28"],"capabilities":capabilities,"ttlMs":0]
             case "tools/list" where initialized || modern:
@@ -294,7 +294,7 @@ private func serve(_ source: String, _ template: String, _ output: String) throw
                 try serve(args[0], args[1], args[2])
             } else { throw Refusal.denied }
         } catch {
-            FileHandle.standardError.write(Data("IDIA 案卷工具已停止。请核对网关、原件、模板、策略和输出目录。\n".utf8))
+            FileHandle.standardError.write(Data("IORA 案卷工具已停止。请核对网关、原件、模板、策略和输出目录。\n".utf8))
             exit(1)
         }
     }

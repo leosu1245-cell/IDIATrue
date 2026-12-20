@@ -9,7 +9,7 @@ enum GateError: Error {
 }
 
 let usage = """
-IDIA by IORA · MCP stdio privacy gateway
+IORA · MCP stdio privacy gateway
   idia-mcp [--root /absolute/folder] [--policy /absolute/policy.json] [--audit /absolute/events.jsonl]
   idia-mcp [--allow name,...] [--ask name,...] [--deny name,...]
            [--resource-prefix docs://public/] [--pass-env NAME,...]
@@ -125,8 +125,8 @@ struct Policy {
         app.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = response ? "IDIA · 允许将脱敏结果返回给 Agent？" : "IDIA · 确认本次工具调用？"
-        let destination = server.first ?? (name == "idia_read_file" ? root : nil) ?? "IDIA 本地工具"
+        alert.messageText = response ? "IORA · 允许将脱敏结果返回给 Agent？" : "IORA · 确认本次工具调用？"
+        let destination = server.first ?? (name == "idia_read_file" ? root : nil) ?? "IORA 本地工具"
         let source = response ? "结果来源" : "调用目标"
         let detail = response ? "只会交付脱敏后的结果。" : "请核对参数，执行后可能无法撤销。"
         let shown = preview.count > 1200 ? String(preview.prefix(1000)) + "\n…（仅显示部分脱敏结果）" : preview

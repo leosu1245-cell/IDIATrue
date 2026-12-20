@@ -5,7 +5,7 @@ import Foundation
 /// No existing settings are merged or replaced, and host trust remains unchanged.
 public enum AgentHookSetup: String, CaseIterable, Identifiable, Sendable {
     case codex, cursor, claudeCode, workBuddy
-    public enum Status: Equatable, Sendable { case absent, prepared, existing, unavailable }
+    public enum Status: Equatable, Sendable { case absent, prepared, legacy, existing, unavailable }
     public var id: String { rawValue }
 
     /// Home-relative by default. Display an absolute CODEX_HOME verbatim when configured.
@@ -43,22 +43,23 @@ public enum AgentHookSetup: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    private func configuration(home: URL) throws -> Data {
+    private func configuration(home: URL, legacy: Bool = false) throws -> Data {
+        let hook = legacy ? ProjectHook.legacyCommand : ProjectHook.command
         let object: [String: Any]
         switch self {
-        case .codex: return try ProjectHook.configuration()
+        case .codex: return try ProjectHook.configuration(command: hook)
         case .cursor:
-            let command: [String: Any] = ["type": "command", "command": ProjectHook.command + " --cursor",
+            let command: [String: Any] = ["type": "command", "command": hook + " --cursor",
                                           "timeout": 15, "failClosed": true]
             object = ["version": 1, "hooks": ["beforeSubmitPrompt": [command]]]
         case .claudeCode:
-            let command: [String: Any] = ["type": "command", "command": ProjectHook.command + " --claude-code",
+            let command: [String: Any] = ["type": "command", "command": hook + " --claude-code",
                                           "timeout": 15, "onFailure": "block"]
             let group = [["hooks": [command]]]
             object = ["hooks": ["UserPromptSubmit": group, "PreToolUse": group]]
         case .workBuddy:
             let log = home.appendingPathComponent("Library/Application Support/IDIA by IORA/gateway.jsonl", isDirectory: false)
-            let server: [String: Any] = ["command": "/Applications/IDIA by IORA.app/Contents/MacOS/idia-mcp",
+            let server: [String: Any] = ["command": legacy ? AppInstallation.legacyGatewayPath : AppInstallation.gatewayPath,
                                          "args": ["--audit", log.path]]
             object = ["mcpServers": ["idia": server]]
         }
@@ -122,7 +123,7 @@ public enum AgentHookSetup: String, CaseIterable, Identifiable, Sendable {
         defer { close(dir) }
         try validateDirectory(dir)
         let name = url.lastPathComponent
-        let before = try contents(dir, name, expected)
+        let before = try contents(dir, name, expected, legacy: configuration(home: home, legacy: true))
         guard create, before == .absent else { return before }
         if self == .workBuddy { try ensureAuditDirectory(home: folder.deletingLastPathComponent()) }
         let temp = ".idia-\(UUID().uuidString)"
@@ -162,20 +163,22 @@ public enum AgentHookSetup: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    private func contents(_ dir: Int32, _ name: String, _ expected: Data) throws -> Status {
+    private func contents(_ dir: Int32, _ name: String, _ expected: Data, legacy: Data) throws -> Status {
         var info = stat()
         guard fstatat(dir, name, &info, AT_SYMLINK_NOFOLLOW) == 0 else {
             if errno == ENOENT { return .absent }
             throw Failure.unavailable
         }
         guard safeFile(info) else { throw Failure.unavailable }
-        guard info.st_size == expected.count else { return .existing }
+        guard info.st_size == expected.count || info.st_size == legacy.count else { return .existing }
         let fd = openat(dir, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC | O_NOCTTY)
         guard fd >= 0 else { throw Failure.unavailable }
         defer { close(fd) }
         guard sameEntry(dir, name, fd) else { throw Failure.unavailable }
-        let bytes = try FileHandle(fileDescriptor: fd, closeOnDealloc: false).read(upToCount: expected.count + 1)
+        let bytes = try FileHandle(fileDescriptor: fd, closeOnDealloc: false).read(upToCount: max(expected.count, legacy.count) + 1)
         guard sameEntry(dir, name, fd) else { throw Failure.unavailable }
+        // Never silently replace a trusted command, even in a pristine legacy file.
+        if bytes == legacy { return .legacy }
         return bytes == expected ? .prepared : .existing
     }
 

@@ -10,8 +10,8 @@ from uuid import uuid4
 
 CURSOR, CLAUDE = "--cursor", "--claude-code"
 EMAIL, CUSTOM = "example.user@example.org", "private-fixture-saffron"
-MATCH = "IDIA blocked sensitive input. Review and redact it locally before retrying."
-FAIL = "IDIA could not complete the local privacy check. The request was blocked."
+MATCH = "IORA blocked sensitive input. Review and redact it locally before retrying."
+FAIL = "IORA could not complete the local privacy check. The request was blocked."
 HIDE = {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "suppressOriginalPrompt": True}}
 
 

@@ -31,7 +31,7 @@ async function checkPage() {
   } catch {
     status.dataset.active = "false";
     status.textContent = l("尚未确认", "Unconfirmed", "尚未確認");
-    $("pageHelp").textContent = l("未确认审查已加载。请在支持的聊天网站允许 IDIA 访问，然后刷新网页。", "Page review is unconfirmed. Allow IDIA on a supported chat site and reload the page.", "未確認審查已載入。請在支援的聊天網站允許 IDIA 存取，然後重新整理網頁。");
+    $("pageHelp").textContent = l("未确认审查已加载。请在支持的聊天网站允许 IORA 访问，然后刷新网页。", "Page review is unconfirmed. Allow IORA on a supported chat site and reload the page.", "未確認審查已載入。請在支援的聊天網站允許 IORA 存取，然後重新整理網頁。");
   }
 }
 
@@ -43,6 +43,7 @@ async function check() {
   $("check").disabled = $("save").disabled = true;
   try {
     const result = await idiaAPI.runtime.sendMessage({action:"ping"});
+    // This is the native messaging protocol version, independent of the app release.
     if (result?.ok !== true || result.version !== "2.0.0") throw new Error();
     $("status").dataset.ok = "true";
     $("status").textContent = l("已连接", "Connected", "已連線");
@@ -52,11 +53,11 @@ async function check() {
   } catch {
     $("status").dataset.ok = "false";
     $("status").textContent = l("未连接", "Not connected", "未連線");
-    $("scope").textContent = l("请打开 Mac 上的 IDIA，按「浏览器保护」里的步骤重新设置。", "Open IDIA on your Mac and repeat the browser setup steps.", "請開啟 Mac 上的 IDIA，依「瀏覽器保護」的步驟重新設定。");
+    $("scope").textContent = l("请打开 Mac 上的 IORA，按「浏览器保护」里的步骤重新设置。", "Open IORA on your Mac and repeat the browser setup steps.", "請開啟 Mac 上的 IORA，依「瀏覽器保護」的步驟重新設定。");
   } finally {
     await pageCheck;
     if ($("status").dataset.ok === "true" && $("pageStatus").dataset.active === "true") {
-      $("scope").textContent = l("分享前，IDIA 会自动检查可识别的消息和附件。", "IDIA checks supported messages and attachments before you share them.", "分享前，IDIA 會自動檢查可辨識的訊息與附件。");
+      $("scope").textContent = l("分享前，IORA 会自动检查可识别的消息和附件。", "IORA checks supported messages and attachments before you share them.", "分享前，IORA 會自動檢查可辨識的訊息與附件。");
     }
     $("check").disabled = $("save").disabled = false;
   }

@@ -12,8 +12,8 @@ import tempfile
 from uuid import uuid4
 
 
-MATCH = b"IDIA blocked sensitive input. Review and redact it locally before retrying.\n"
-FAIL = b"IDIA could not complete the local privacy check. The request was blocked.\n"
+MATCH = b"IORA blocked sensitive input. Review and redact it locally before retrying.\n"
+FAIL = b"IORA could not complete the local privacy check. The request was blocked.\n"
 EMAIL = "alex@example.com"
 CUSTOM = "Example-Restricted-Project"
 INACTIVE = "Example-Disabled-Project"

@@ -135,8 +135,7 @@ struct Shell: View {
                 Rectangle().fill(Color.hairline).frame(height:0.75).padding(.horizontal,11).padding(.vertical,10)
                 Link(destination:URL(string:"https://idia.cc/")!) {
                     HStack(spacing:4) {
-                        Text("IDIA").fontWeight(.semibold)
-                        Text("by IORA")
+                        Text("IORA").fontWeight(.semibold)
                         Spacer()
                         Image(systemName:"arrow.up.right").font(.system(size:11,weight:.medium))
                     }.padding(.horizontal,12).frame(height:26).foregroundStyle(Color.secondaryInk).font(.system(size:12))

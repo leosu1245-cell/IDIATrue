@@ -3,7 +3,8 @@ import IDIACore
 
 private let modernVersion = "2026-07-28"
 private let legacyVersions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-private let info = ["name": "IDIA", "version": "2.0"]
+// Keep the machine identifier used by existing clients. The title is the display name.
+private let info = ["name": "IDIA", "title": "IORA", "version": "2.0"]
 private let versionKey = "io.modelcontextprotocol/protocolVersion"
 private let clientCapabilitiesKey = "io.modelcontextprotocol/clientCapabilities"
 private let localMeta: Object = [versionKey: modernVersion, clientCapabilitiesKey: Object(), "io.modelcontextprotocol/clientInfo": info]
@@ -221,9 +222,9 @@ final class Gateway {
           catch {
             try audit.record(method, request.tool, "deny", inspection?.count ?? 0, response: inspection?.response ?? false)
             switch error {
-            case GateError.unsupported: try sendFrame(failure(id, -32601, "Method not available through IDIA"))
+            case GateError.unsupported: try sendFrame(failure(id, -32601, "Method not available through IORA"))
             case GateError.invalid: try sendFrame(failure(id, -32602, "Invalid parameters or handshake"))
-            default: try sendFrame(failure(id, -33001, "Blocked by IDIA. Check policy, file scope, or content type."))
+            default: try sendFrame(failure(id, -33001, "Blocked by IORA. Check policy, file scope, or content type."))
             }
         }
     }
@@ -233,7 +234,7 @@ final class Gateway {
         if frame["method"] != nil {
             // No roots, elicitation, sampling or server-originated requests; suppress narrative notifications.
             if let id = frame["id"], validID(id) {
-                try child?.send(failure(id, -32601, "Server requests not permitted by IDIA"))
+                try child?.send(failure(id, -32601, "Server requests not permitted by IORA"))
             }
             return
         }
@@ -243,7 +244,7 @@ final class Gateway {
             if request.method == "initialize" { stage = .new }
             try audit.record(request.method, request.tool, "error", response: true)
             try sendFrame(failure(request.id, request.method == "server/discover" ? -32601 : -33002,
-                                  "Downstream request failed. Error details withheld by IDIA."))
+                                  "Downstream request failed. Error details withheld by IORA."))
             return
         }
         guard let raw = frame["result"] as? Object else { throw GateError.transport }
@@ -273,7 +274,7 @@ final class Gateway {
           catch {
             if request.method == "initialize" { stage = .new }
             try audit.record(request.method, request.tool, "deny", inspection?.count ?? 0, response: true)
-            try sendFrame(failure(request.id, -33003, "IDIA blocked an uninspectable or out-of-scope result."))
+            try sendFrame(failure(request.id, -33003, "IORA blocked an uninspectable or out-of-scope result."))
         }
     }
 

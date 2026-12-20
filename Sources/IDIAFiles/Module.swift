@@ -1,1 +1,1 @@
-// IDIA by IORA
+// IORA

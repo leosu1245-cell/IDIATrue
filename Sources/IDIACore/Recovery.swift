@@ -7,8 +7,8 @@ public enum VaultError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .key(let status): return "Keychain · \(status) · 请在创建这份副本的 Mac 上解锁钥匙串。"
-        case .invalid: return "IDIA · 无法验证恢复数据。请使用本机创建的完整副本。"
-        case .noMatch: return "IDIA · 未找到匹配的替换标记。"
+        case .invalid: return "IORA · 无法验证恢复数据。请使用本机创建的完整副本。"
+        case .noMatch: return "IORA · 未找到匹配的替换标记。"
         }
     }
 }

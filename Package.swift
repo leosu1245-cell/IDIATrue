@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "IDIA",
+    name: "IORA",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name:"IDIA", targets:["IDIA"]),
+        .executable(name:"IORA", targets:["IDIA"]),
         .executable(name:"idia-host", targets:["IDIAHost"]),
         .executable(name:"idia-hook", targets:["IDIAHook"]),
         .executable(name:"idia-mcp", targets:["IDIAGateway"]),

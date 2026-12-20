@@ -111,7 +111,7 @@ class Client:
     def hello(self):
         result = self.request("initialize", {"protocolVersion": LEGACY, "capabilities": {"roots": {}},
                                              "clientInfo": {"name": EMAIL, "version": "1"}})
-        assert result["serverInfo"]["name"] == "IDIA"
+        assert result["serverInfo"]["name"] == "IDIA" and result["serverInfo"]["title"] == "IORA"
         assert "prompts" not in result["capabilities"]
         self.send({"method": "notifications/initialized", "params": {"private": KEY}})
 
@@ -197,7 +197,7 @@ def run(folder):
         result = c.call("idia_read_file", {"path": "sub/资料.txt"})["content"][0]["text"]
         assert EMAIL not in result and "[EMAIL_" in result
         c.call("idia_redact", {"text": EMAIL}, deny=True)
-    print("PASS  Real IDIA proxy to an independently launched, root-restricted local MCP server")
+    print("PASS  Real IORA proxy to an independently launched, root-restricted local MCP server")
 
     with session(*external) as c:
         c.hello()

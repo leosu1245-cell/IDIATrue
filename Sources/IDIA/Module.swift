@@ -11,7 +11,7 @@ import CryptoKit
     @AppStorage("language") private var language = "zh-Hans"
     @Environment(\.openWindow) private var openWindow
     var body: some Scene {
-        Window("IDIA by IORA",id:"workspace") {
+        Window("IORA",id:"workspace") {
             Shell().environmentObject(work).environmentObject(desktop).environmentObject(folders).id(language)
                 .preferredColorScheme(theme == "night" ? .dark : theme == "day" ? .light : nil)
                 .onAppear {
@@ -45,13 +45,13 @@ import CryptoKit
                 CommandGroup(replacing:.appSettings) { Button(L("偏好设置…","Preferences…")) { show(.settings) }.keyboardShortcut(",") }
                 CommandGroup(replacing:.help) { Button(L("交互指南","Guided demo")) { show(work.route); work.tour = true } }
             }
-        MenuBarExtra("IDIA", systemImage:"checkmark.shield") {
-            Button(L("打开 IDIA","Open IDIA")) { show(.home) }
+        MenuBarExtra("IORA", systemImage:"checkmark.shield") {
+            Button(L("打开 IORA","Open IORA")) { show(.home) }
             Button(L("粘贴并检查","Paste and scan")) { show(.text); work.pasteDraft() }
             Button(L("扫描文件…","Scan file…")) { show(.files); work.openFile(work.scan) }
             Button(Route.gateway.title) { show(.gateway) }
             Divider()
-            Button(L("退出 IDIA","Quit IDIA")) { NSApp.terminate(nil) }.keyboardShortcut("q")
+            Button(L("退出 IORA","Quit IORA")) { NSApp.terminate(nil) }.keyboardShortcut("q")
         }
     }
     private func showGuard() {
@@ -77,7 +77,7 @@ struct Tour: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var failed = false
     private var title:String {
-        [L("试试 IDIA","Try IDIA"),L("选择保护范围","Choose what to protect"),
+        [L("试试 IORA","Try IORA"),L("选择保护范围","Choose what to protect"),
          L("检查文件副本","Review a copy"),L("还原联系人","Restore the contact")][step]
     }
     private var detail:String {

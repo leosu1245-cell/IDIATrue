@@ -8,8 +8,8 @@
 /* Begin PBXFileReference section */
 		1D1A32000000000000000001 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
 		1D1A32000000000000000002 /* GATEWAY.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = GATEWAY.md; sourceTree = "<group>"; };
-		1D1A32000000000000000003 /* IDIA by IORA.app */ = {isa = PBXFileReference; lastKnownFileType = wrapper.application; path = "IDIA by IORA.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		1D1A32000000000000000004 /* IDIA-by-IORA-macOS.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = "IDIA-by-IORA-macOS.zip"; sourceTree = "<group>"; };
+		1D1A32000000000000000003 /* IORA.app */ = {isa = PBXFileReference; lastKnownFileType = wrapper.application; path = "IORA.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		1D1A32000000000000000004 /* IORA-macOS.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = "IORA-macOS.zip"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -38,8 +38,8 @@
 		1D1A34000000000000000002 /* Distribution */ = {
 			isa = PBXGroup;
 			children = (
-				1D1A32000000000000000003 /* IDIA by IORA.app */,
-				1D1A32000000000000000004 /* IDIA-by-IORA-macOS.zip */,
+				1D1A32000000000000000003 /* IORA.app */,
+				1D1A32000000000000000004 /* IORA-macOS.zip */,
 			);
 			name = Distribution;
 			path = dist;
@@ -48,7 +48,7 @@
 /* End PBXGroup section */
 
 /* Begin PBXLegacyTarget section */
-		1D1A35000000000000000001 /* IDIA */ = {
+		1D1A35000000000000000001 /* IORA */ = {
 			isa = PBXLegacyTarget;
 			buildArgumentsString = "Scripts/build.zsh --products \"$(BUILT_PRODUCTS_DIR)\"";
 			buildConfigurationList = 1D1A38000000000000000002 /* Target configurations */;
@@ -56,9 +56,9 @@
 			buildToolPath = /bin/zsh;
 			buildWorkingDirectory = "$(SRCROOT)";
 			dependencies = ();
-			name = IDIA;
+			name = IORA;
 			passBuildSettingsInEnvironment = 0;
-			productName = IDIA;
+			productName = IORA;
 		};
 /* End PBXLegacyTarget section */
 
@@ -78,7 +78,7 @@
 			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (1D1A35000000000000000001 /* IDIA */);
+			targets = (1D1A35000000000000000001 /* IORA */);
 		};
 /* End PBXProject section */
 
@@ -95,12 +95,12 @@
 		};
 		1D1A37000000000000000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			buildSettings = { PRODUCT_NAME = IDIA; };
+			buildSettings = { PRODUCT_NAME = IORA; };
 			name = Debug;
 		};
 		1D1A37000000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
-			buildSettings = { PRODUCT_NAME = IDIA; };
+			buildSettings = { PRODUCT_NAME = IORA; };
 			name = Release;
 		};
 /* End XCBuildConfiguration section */

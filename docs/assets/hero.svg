@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="600" viewBox="0 0 1280 600" role="img" aria-labelledby="title desc">
-  <title id="title">IDIA — Protect your data before AI sees it.</title>
+  <title id="title">IORA — Protect your data before AI sees it.</title>
   <desc id="desc">A local privacy companion for macOS, in the official website's navy, lavender and mauve palette. A fictional email illustrates redaction. This is a workflow illustration, not an application screenshot.</desc>
   <defs>
     <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#f8f9fc"/></linearGradient>
@@ -11,7 +11,7 @@
     <g transform="translate(56 38)">
       <path d="M18 1c5 5 10 6 15 7v14c0 10-8 17-15 21C11 39 3 32 3 22V8c5-1 10-2 15-7z" fill="none" stroke="#6d72b4" stroke-width="2.5" stroke-linejoin="round"/>
       <path d="m11 21 5 5 10-11" fill="none" stroke="#6d72b4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="51" y="36" fill="#13316f" font-size="38" font-weight="700" letter-spacing="-1">IDIA<tspan fill="#9a5e94">.</tspan></text>
+      <text x="51" y="36" fill="#13316f" font-size="38" font-weight="700" letter-spacing="-1">IORA<tspan fill="#9a5e94">.</tspan></text>
     </g>
     <text x="1224" y="64" text-anchor="end" fill="#667085" font-size="14" letter-spacing="1">LOCAL PRIVACY FOR macOS</text>
     <path d="M56 108h1168" stroke="#e7e8ef"/>

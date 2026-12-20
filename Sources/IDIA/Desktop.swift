@@ -144,7 +144,7 @@ import IDIACore
         p.isOpaque = false; p.backgroundColor = .clear; p.level = .floating; p.hidesOnDeactivate = false
         p.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary]
         p.contentView = NSHostingView(rootView:VStack(alignment:.leading,spacing:12) {
-            Label("IDIA  ·  "+L("发现 \(findings.count) 项敏感内容","\(findings.count) sensitive items"),systemImage:"checkmark.shield").font(.headline)
+            Label("IORA  ·  "+L("发现 \(findings.count) 项敏感内容","\(findings.count) sensitive items"),systemImage:"checkmark.shield").font(.headline)
             HStack {
                 Button(L("忽略此输入框","Ignore this field")) { [weak self] in self?.ignored = true; self?.panel?.orderOut(nil) }.buttonStyle(CTA())
                 Spacer()

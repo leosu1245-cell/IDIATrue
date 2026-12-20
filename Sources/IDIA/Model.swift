@@ -87,7 +87,7 @@ import Quartz
         guard canCopy else { return }
         do {
             if recoverable {
-                let record = RecoveryRecord(filename:"IDIA.txt",original:Data(draft.utf8),selected:chosen)
+                let record = RecoveryRecord(filename:"IORA.txt",original:Data(draft.utf8),selected:chosen)
                 let blob = try Recovery.seal(record,key:Recovery.key(create:true))
                 copy(Recovery.wrap(output,blob:blob))
             } else { copy(output) }
@@ -157,7 +157,7 @@ import Quartz
         let p = NSSavePanel()
         p.nameFieldStringValue = name
         p.canCreateDirectories = true
-        p.message = L("请选择新文件名。IDIA 不会覆盖已有文件。","Choose a new filename. IDIA never overwrites existing files.")
+        p.message = L("请选择新文件名。IORA 不会覆盖已有文件。","Choose a new filename. IORA never overwrites existing files.")
         guard p.runModal() == .OK, let url = p.url else { return nil }
         guard !FileManager.default.fileExists(atPath:url.path), url.pathExtension.lowercased() == (name as NSString).pathExtension.lowercased() else {
             notice(L("请使用同一扩展名和未占用的文件名。","Use the same extension and a new filename.")); return nil
@@ -166,7 +166,7 @@ import Quartz
     }
     func exportDoc(recovery:Bool, review:Bool = false) {
         guard let file = doc, !busy else { return }
-        let name = "IDIA-\(UUID().uuidString.prefix(6))." + file.outputExtension
+        let name = "IORA-\(UUID().uuidString.prefix(6))." + file.outputExtension
         let url = review ? nil : destination(name)
         guard review || url != nil else { return }
         let set = docSelected

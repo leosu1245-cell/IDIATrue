@@ -30,13 +30,18 @@ import Darwin
     }
 
     var inbox: URL { RuleStore.folder.appendingPathComponent("Inbox-" + (key ?? ""), isDirectory: true) }
-    var output: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("IDIA Shared " + String((key ?? "").prefix(6)), isDirectory: true) }
+    // Existing output folders are tied to the stored directory identity and client permissions.
+    private let sharedFolderPrefix: String
+    var output: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(sharedFolderPrefix + String((key ?? "").prefix(6)), isDirectory: true) }
     private let defaults: UserDefaults
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         if let text = defaults.string(forKey: "guardFolderKey"), UUID(uuidString: text) != nil {
+            sharedFolderPrefix = defaults.integer(forKey: "guardFolderLayout") == 0 ? "IDIA Shared " : "IORA Shared "
             key = text
             if defaults.bool(forKey: "guardWatching") { start() }
+        } else {
+            sharedFolderPrefix = "IORA Shared "
         }
     }
 
@@ -52,6 +57,7 @@ import Darwin
                 }
                 guard mkdir(ledger.path, 0o700) == 0 else { throw GuardedInboxError.invalidFolders }
                 defaults.set(try GuardedInbox.identity(inbox, output: output), forKey: "guardFolderIdentity")
+                defaults.set(1, forKey: "guardFolderLayout")
                 defaults.set(key, forKey: "guardFolderKey")
             }
             try checkFolders()

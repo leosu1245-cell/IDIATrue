@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "IDIA by IORA",
-  "version": "2.0.1",
+  "name": "IORA",
+  "version": "2.3.2",
   "description": "Review supported drafts and attachments locally before sharing with an AI service.",
   "permissions": ["nativeMessaging", "storage"],
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu/Xjm+8Tkje9CkuArgvdalfZIOZWVlK8U+T7PUovVPP1ll9cKKYaWkVpXL5itoXM+/wG+DgHadgV6jlhN00BApZ15F8gGGfbRauWi6NmHqHpjwwIrLmAhKROWqrwgPdX3iX9NbOVGvPuqH3GxNOIA9YCDH4BOYXp+LP2VAbwi2H1C76R2j39biHISadrcjweHxleS+e67Qs/QT3zXX6154/kEu1BRXn9ANiCvub6JpQKlAfir/MItjJQs7FPKJCKJIt1LwtmzjMA3wqPEj1crozSM7vl1E8yrPkCkN6ALitwlUg+4RO83op0npxAN7p8UInfHm6mkRAYNexxA0IVpQIDAQAB",
   "icons": { "16": "shield-16.png", "32": "shield-32.png", "48": "shield-48.png", "128": "shield-128.png" },
-  "action": { "default_popup": "popup.html", "default_title": "IDIA by IORA", "default_icon": { "16": "shield-16.png", "32": "shield-32.png" } },
+  "action": { "default_popup": "popup.html", "default_title": "IORA", "default_icon": { "16": "shield-16.png", "32": "shield-32.png" } },
   "background": { "service_worker": "background.js" },
   "content_scripts": [{
     "matches": [

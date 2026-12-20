@@ -3,7 +3,7 @@ import AppKit
 
 let out = URL(fileURLWithPath: CommandLine.arguments[1])
 try FileManager.default.createDirectory(at:out,withIntermediateDirectories:true)
-guard let mark = NSImage(contentsOfFile:"Resources/IDIA.svg") else { fatalError("No IDIA artwork") }
+guard let mark = NSImage(contentsOfFile:"Resources/IORA.svg") else { fatalError("No IORA artwork") }
 for side in [16,32,128,256,512] {
     for factor in [1,2] {
         let size = side * factor

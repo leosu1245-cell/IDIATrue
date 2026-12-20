@@ -67,15 +67,21 @@ function roundtrip(message, source = "https://chatgpt.com/") {
 function setup() {
   for (const [name,profile] of Object.entries({chrome:"Google/Chrome",edge:"Microsoft Edge",opera:"com.operasoftware.Opera",firefox:"Mozilla"})) {
     const dir = execFileSync("/bin/zsh", [path.join(root,"Browser/setup.zsh"),name,host],{env}).toString().trim();
-    assert(dir.startsWith(tmp));
+    assert.equal(dir,path.join(tmp,"Library/Application Support/IDIA by IORA/Browser",name));
     const ext = JSON.parse(fs.readFileSync(path.join(dir,"manifest.json")));
     const registration = JSON.parse(fs.readFileSync(path.join(tmp,"Library/Application Support",profile,
       "NativeMessagingHosts/cc.idia.iora.review.json")));
     assert.equal(registration.path,host);
+    assert.equal(registration.name,"cc.idia.iora.review");
+    assert.equal(ext.name,"IORA");
+    assert.equal(ext.action.default_title,ext.name);
+    assert.equal(ext.version,manifest.version);
     assert.deepEqual(ext.permissions.slice().sort(), ["nativeMessaging","storage"]);
     assert.deepEqual(ext.content_scripts[0].matches,manifest.content_scripts[0].matches);
-    if (name === "firefox") assert.equal(registration.allowed_extensions[0],ext.browser_specific_settings.gecko.id);
-    else assert.equal(registration.allowed_origins[0],chrome.runtime.getURL(""));
+    if (name === "firefox") {
+      assert.equal(ext.browser_specific_settings.gecko.id,"review@idia.cc");
+      assert.equal(registration.allowed_extensions[0],ext.browser_specific_settings.gecko.id);
+    } else assert.equal(registration.allowed_origins[0],chrome.runtime.getURL(""));
     for (const item of [ext.action.default_popup, ...ext.content_scripts[0].js, "background.js"]) assert(fs.existsSync(path.join(dir,item)));
   }
 }
@@ -98,7 +104,9 @@ async function native() {
   ]) assert.equal(listener({action:"text"},{...trusted,...invalid},()=>{}),false);
   assert.equal(listener({action:"ping"},trusted,()=>{}),false);
   assert.equal(listener({action:"text"},{...trusted,url:chrome.runtime.getURL("popup.html")},()=>{}),false);
-  assert.equal((await roundtrip({action:"ping"})).ok,true);
+  const ping = await roundtrip({action:"ping"});
+  assert.equal(ping.ok,true);
+  assert.equal(ping.version,"2.0.0");
   const text = "🚲 联系 alex@example.com · Project Birch";
   const scan = await roundtrip({action:"text",text});
   assert.deepEqual([...scan.findings].map(row => row.kind),["email","custom"]);
@@ -188,6 +196,9 @@ async function dom() {
     await page.goto(require("node:url").pathToFileURL(path.join(src,"popup.html")).href);
     await page.locator('#status[data-ok="true"]').waitFor({timeout:4000});
     await page.locator('#pageStatus[data-active="true"]').waitFor({timeout:4000});
+    assert.equal(await page.title(),"IORA");
+    assert.equal(await page.locator("header h1").textContent(),"IORA.");
+    assert.match(await page.locator("#scope").textContent(),/IORA/);
     assert.equal(await page.locator("#advice").isChecked(),false);
     if (captures) await page.locator("body").screenshot({path:path.join(captures,"Browser-Popup.png")});
     await page.evaluate(() => { globalThis.fixtureActive = false; });
@@ -240,6 +251,7 @@ async function dom() {
     await page.getByText(/Sensitive content found/).waitFor({timeout:3500});
     await editor.press("Enter");
     await dialog.waitFor({timeout:5000});
+    assert.equal(await dialog.locator(".brand").textContent(),"IORA");
     assert.deepEqual(await results(),[]);
     if (captures) await dialog.screenshot({path:path.join(captures,"Browser-Review.png")});
     await dialog.locator("input").last().uncheck();

@@ -1,11 +1,11 @@
 #!/bin/zsh
-# Prepare just the browser chosen in IDIA. No profile, settings or extension database edits.
+# Prepare just the browser chosen in IORA. No profile, settings or extension database edits.
 set -euo pipefail
 umask 077
 browser=${1:-}
 host=${2:-}
 if [[ "$host" != /* || ! -x "$host" || ! -f "$host" ]]; then
-  print -u2 'IDIA native host is missing. Install the app and try again.'
+  print -u2 'IORA native host is missing. Install the app and try again.'
   exit 2
 fi
 case "$browser" in
@@ -17,6 +17,7 @@ case "$browser" in
 esac
 
 support="$HOME/Library/Application Support"
+# Keep the path already registered for unpacked extensions.
 destination="$support/IDIA by IORA/Browser/$browser"
 registration="$support/$profile/NativeMessagingHosts"
 name="cc.idia.iora.review"
@@ -33,7 +34,7 @@ trap '/bin/rm -f "$temp"' EXIT
 /usr/bin/plutil -insert name -string "$name" "$temp"
 /usr/bin/plutil -insert path -string "$host" "$temp"
 /usr/bin/plutil -insert type -string stdio "$temp"
-/usr/bin/plutil -insert description -string 'IDIA by IORA local review' "$temp"
+/usr/bin/plutil -insert description -string 'IORA local review' "$temp"
 if [[ "$browser" == firefox ]]; then
   /usr/bin/plutil -remove key "$manifest"
   /usr/bin/plutil -replace background -json '{"scripts":["background.js"]}' "$manifest"

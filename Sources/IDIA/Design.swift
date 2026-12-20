@@ -67,10 +67,10 @@ struct Brand: View {
                 Image(systemName:"checkmark").font(.system(size:12,weight:.bold)).foregroundStyle(Color.iris).offset(y:-0.5)
             }.frame(width:30,height:34).accessibilityHidden(true)
             if !compact {
-                (Text("IDIA").foregroundColor(.ink) + Text(".").foregroundColor(.iris))
+                (Text("IORA").foregroundColor(.ink) + Text(".").foregroundColor(.iris))
                     .font(.system(size:23,weight:.bold)).tracking(2.6)
             }
-        }.accessibilityElement(children:.ignore).accessibilityLabel("IDIA by IORA")
+        }.accessibilityElement(children:.ignore).accessibilityLabel("IORA")
     }
 }
 

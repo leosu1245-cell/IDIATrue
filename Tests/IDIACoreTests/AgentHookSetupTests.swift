@@ -21,12 +21,12 @@ final class AgentHookSetupTests: XCTestCase {
 
     func testStatusNeverCreatesAndPreparationUsesExactHostSchema() throws {
         let home = try scratchHome()
-        let command = "'/Applications/IDIA by IORA.app/Contents/MacOS/idia-hook'"
+        let command = "'/Applications/IORA.app/Contents/MacOS/idia-hook'"
         let cursor: [String: Any] = ["type": "command", "command": command + " --cursor", "timeout": 15, "failClosed": true]
         let claude: [String: Any] = ["type": "command", "command": command + " --claude-code", "timeout": 15, "onFailure": "block"]
         let group = [["hooks": [claude]]]
         let workBuddy: [String: Any] = [
-            "command": "/Applications/IDIA by IORA.app/Contents/MacOS/idia-mcp",
+            "command": "/Applications/IORA.app/Contents/MacOS/idia-mcp",
             "args": ["--audit", home.path + "/Library/Application Support/IDIA by IORA/gateway.jsonl"]
         ]
         let expected: [AgentHookSetup: (String, [String: Any])] = [
@@ -68,6 +68,26 @@ final class AgentHookSetupTests: XCTestCase {
         XCTAssertThrowsError(try AgentHookSetup.workBuddy.prepare(home: home, environment: [:]))
         XCTAssertFalse(fm.fileExists(atPath: home.appendingPathComponent(".workbuddy/mcp.json").path))
         XCTAssertTrue(try fm.contentsOfDirectory(atPath: elsewhere.path).isEmpty)
+    }
+
+    func testInstalledPathChangeRecognizesOldTemplatesWithoutReplacingThem() throws {
+        let home = try scratchHome()
+        for host in AgentHookSetup.allCases {
+            try host.prepare(home: home, environment: [:])
+            let file = home.appendingPathComponent(host.relativePath(environment: [:]))
+            let current = try String(contentsOf: file, encoding: .utf8)
+            XCTAssertTrue(current.contains("/Applications/IORA.app/Contents/MacOS/"))
+            let old = current.replacingOccurrences(of: "/Applications/IORA.app/", with: "/Applications/IDIA by IORA.app/")
+            let original = Data(old.utf8)
+            try original.write(to: file)
+            refuse(host, home: home, status: .legacy)
+            XCTAssertEqual(try Data(contentsOf: file), original)
+
+            let custom = original + Data([10])
+            try custom.write(to: file)
+            refuse(host, home: home, status: .existing)
+            XCTAssertEqual(try Data(contentsOf: file), custom)
+        }
     }
 
     func testDifferentSettingsAreNeverMergedOrReplaced() throws {

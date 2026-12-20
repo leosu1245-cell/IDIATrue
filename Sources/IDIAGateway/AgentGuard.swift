@@ -15,9 +15,7 @@ struct GuardInteraction {
             policy.confirm(tool, sanitized: scrubbed, count: count, response: response)
         },
         show: {
-            let app = URL(fileURLWithPath: "/Applications/IDIA by IORA.app", isDirectory: true)
-            guard let link = URL(string: "idia-iora://agent-guard"),
-                  Bundle(url: app)?.bundleIdentifier == "cc.idia.iora.mac" else { return }
+            guard let app = AppInstallation.installed, let link = URL(string: "idia-iora://agent-guard") else { return }
             // Send only a constant routing URL. Never broadcast arguments, file
             // paths or even the tool name. The app reloads its own local audit.
             let config = NSWorkspace.OpenConfiguration()

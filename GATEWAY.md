@@ -1,39 +1,47 @@
-# IDIA by IORA · AI 隐私防护与 MCP 网关
+# IORA · AI 隐私防护与 MCP 网关
 
-[下载 v2.3.1 预览版](https://github.com/leosu1245-cell/IDIATrue/releases/download/v2.3.1/IDIA-by-IORA-v2.3.1-macOS-arm64.zip) · [版本说明](https://github.com/leosu1245-cell/IDIATrue/releases/tag/v2.3.1) · [快速入门](README.zh-CN.md) · [构建和测试](#构建和测试)
+[下载 v2.3.2 预览版](https://github.com/leosu1245-cell/IDIATrue/releases/download/v2.3.2/IORA-v2.3.2-macOS-arm64.dmg) · [版本说明](https://github.com/leosu1245-cell/IDIATrue/releases/tag/v2.3.2) · [快速入门](README.zh-CN.md) · [构建和测试](#构建和测试)
 
-本版适用于运行 macOS 14 或更高版本的 Apple 芯片 Mac。应用采用临时签名（ad hoc），未经 Apple 公证，macOS 可能阻止打开。解压后请从 `/Applications/IDIA by IORA.app` 启动，自动接入使用这个固定位置。
+本版适用于运行 macOS 14 或更高版本的 Apple 芯片 Mac。应用采用临时签名（ad hoc），未经 Apple 公证，macOS 可能阻止打开。将应用从 DMG 拖入「应用程序」，再从 `/Applications/IORA.app` 启动，自动接入使用这个固定位置。
 
 `idia-mcp` 是一个由 MCP 客户端拉起的 macOS 命令行程序。它通过标准输入和输出读写 JSON-RPC，所有扫描在本机完成。它可以直接提供受限的本地工具，也可以作为现有 MCP 服务的前置代理。
 
-**保护范围由接入方式决定。** 只有经过该进程的调用才会被审查。给同一个 Agent 保留文件系统、终端、网络或原服务的直连权限，仍然可能绕过 IDIA。接入前先用虚构样本验证，再关闭不需要的直连入口。外部服务保留自身的系统权限，请只运行可信的可执行文件。IDIA 无法限制外部服务自行访问网络或文件。
+**保护范围由接入方式决定。** 只有经过该进程的调用才会被审查。给同一个 Agent 保留文件系统、终端、网络或原服务的直连权限，仍然可能绕过 IORA。接入前先用虚构样本验证，再关闭不需要的直连入口。外部服务保留自身的系统权限，请只运行可信的可执行文件。IORA 无法限制外部服务自行访问网络或文件。
+
+## 从旧版升级
+
+IORA 2.3.2 沿用原有的应用标识、钥匙串和本地数据目录。旧版的应用支持目录仍名为 `IDIA by IORA`。保留这个目录才能继续使用已有设置。命令名 `idia-mcp`、`idia-hook`、`idia-host` 和工具标识保持兼容。
+
+1. 退出旧版，安装并启动 `/Applications/IORA.app`。现有客户端配置不会被自动覆盖，旧版程序请先保留。
+2. 如已接入智能体，请在客户端的连接或钩子设置中核对命令。仅将旧应用路径 `/Applications/IDIA by IORA.app/Contents/MacOS/` 改为 `/Applications/IORA.app/Contents/MacOS/`，保留其余参数及引号。自定义连接器也需检查。旧版 CASE-042 示例服务会核对网关路径，升级时请用新版源码重新构建该示例服务。
+3. 如已使用浏览器扩展，在「浏览器保护」中重新准备扩展，再到浏览器重新加载。客户端重启并完成信任确认后，按下文用模拟资料验证。确认原有连接都不再依赖旧版后再移除旧应用。
 
 ## 连接与验证
 
 按 **⌘6** 打开「AI 隐私防护」。在「概览」连接客户端，在「安全文件夹」设置「收件夹」和「共享文件夹」，在「防护记录」核对已记录的事件。右上角「防护设置」可调整文件与 MCP 策略。展开其中的「高级设置」可查看项目接入、MCP 配置、技术日志和本地自检。
 
-内置规则默认开启，可识别邮箱、常见电话、IPv4、中国身份证号、美国 SSN、部分银行卡号和凭据。姓名、内部代号或特定短语可在「自定义标签」（⌘5）添加，记得启用分组。标签按明文保存在本机，建议仅添加确实需要保护的词。规则只能作用于交给 IDIA 的内容。
+内置规则默认开启，可识别邮箱、常见电话、IPv4、中国身份证号、美国 SSN、部分银行卡号和凭据。姓名、内部代号或特定短语可在「自定义标签」（⌘5）添加，记得启用分组。标签按明文保存在本机，建议仅添加确实需要保护的词。规则只能作用于交给 IORA 的内容。
 
 ### 第一步，确认应用和权限
 
-首次启动时，IDIA 会核对签名和 Bundle ID，识别 WorkBuddy、WorkBuddy AI、Cursor 或 Grok Build（共用同一 ID）、ChatGPT · Codex 和 Claude。需要桌面提醒时，在「概览」点「前往授权」，授予 macOS 辅助功能权限。已识别的应用默认开启提醒，可在「输入提醒」（⌘8）逐项关闭，选择会保留。
+首次启动时，IORA 会核对签名和 Bundle ID，识别 WorkBuddy、WorkBuddy AI、Cursor 或 Grok Build（共用同一 ID）、ChatGPT · Codex 和 Claude。需要桌面提醒时，在「概览」点「前往授权」，授予 macOS 辅助功能权限。已识别的应用默认开启提醒，可在「输入提醒」（⌘8）逐项关闭，选择会保留。
 
 输入提醒只检查前台应用中获得焦点、可写的多行编辑框，无法阻止原生发送、上传或文件读取，也不写入防护记录。MCP 服务和钩子可独立使用，无需辅助功能权限。网页端请打开「浏览器保护」（⌘7），另行[安装浏览器扩展](Browser/README.md)并授予站点权限。Safari 扩展使用独立沙盒，不读取主应用的标签，也不添加附件恢复数据。临时签名可能限制加载。
 
 ### 第二步，准备用户级接入
 
-只有检测到可接入的客户端，「AI 隐私防护 → 概览」才会显示「连接应用」。点开后核对客户端和路径，再确认创建。用户级设置影响对应客户端的所有项目。IDIA 只为已识别的客户端新建缺少的配置文件。已有文件不会被合并或覆盖。仅识别到应用或授予辅助功能权限都不会写入客户端配置。
+只有检测到可接入的客户端，「AI 隐私防护 → 概览」才会显示「连接应用」。点开后核对客户端和路径，再确认创建。用户级设置影响对应客户端的所有项目。IORA 只为已识别的客户端新建缺少的配置文件。已有文件不会被合并或覆盖。仅识别到应用或授予辅助功能权限都不会写入客户端配置。
 
 | 客户端 | 默认配置文件 | 新配置的范围 |
 | --- | --- | --- |
 | WorkBuddy | `~/.workbuddy/mcp.json` | 添加只提供 `idia_redact` 的文本 MCP 服务。无文件读取权限，也不会拦截普通对话或其他工具 |
-| Codex | `~/.codex/hooks.json` | 在 `UserPromptSubmit` 和 `PreToolUse` 检查提示词与受支持的工具参数。若 IDIA 读到有效的绝对路径 `CODEX_HOME`，则用该目录下的 `hooks.json` |
+| Codex | `~/.codex/hooks.json` | 在 `UserPromptSubmit` 和 `PreToolUse` 检查提示词与受支持的工具参数。若 IORA 读到有效的绝对路径 `CODEX_HOME`，则用该目录下的 `hooks.json` |
 | Cursor / Grok Build | `~/.cursor/hooks.json` | 只为 Agent 窗口配置 `beforeSubmitPrompt`，检查提示词，不检查工具调用或终端界面 |
 | Claude Code | `~/.claude/settings.json` | 仅发现 `claude` 命令行程序后提供。检查 `UserPromptSubmit` 和 `PreToolUse`，不覆盖 Claude 普通聊天 |
 
 ### 第三步，在客户端验证
 
-让客户端重新加载配置，核对它要求信任的命令和路径。若已有配置被保留，请检查其中是否已有 IDIA。WorkBuddy 可在自定义连接器中手动添加[文本工具](Examples/IDIA-text.json)。单凭配置文件存在无法确认检查已生效。
+让客户端重新加载配置，核对它要求信任的命令和路径。若已有配置被保留，请检查其中是否已有 IORA。WorkBuddy 可在自定义连接器中手动添加[文本工具](Examples/IORA-text.json)。单凭配置文件存在无法确认检查已生效。
 
 1. 在「防护设置 → 高级设置」运行本地自检。自检使用临时样本和默认规则，验证文本脱敏、文件脱敏和越界读取拦截，不会向外部模型发送数据。它不验证客户端是否实际加载了配置。
 2. 使用虚构邮箱 `alex@example.com` 测试。WorkBuddy 需实际调用 `idia_redact`，默认策略下应收到占位符。启用钩子的客户端应在提交前阻止这条提示词。若客户端未加载检查，测试文本可能正常发出。
@@ -53,17 +61,17 @@ MCP 默认自动脱敏。按 ⌘6 打开右上角「防护设置」更改策略�
 | 先询问我 | 只允许本次脱敏交付，拒绝或超时会阻止这一方向的数据 | 在应用中确认后再写入「共享文件夹」 |
 | 直接拦截 | 阻止该请求或结果 | 不交付该版本 |
 
-响应阶段的拦截无法撤销已经执行的工具操作。更改策略不会追回历史副本。保护设置文件在用户应用支持目录的 `IDIA by IORA/agent-guard.json`。缺省行为为自动脱敏，损坏的设置会导致调用失败。打开命中跳转后，已安装在应用程序目录中的 IDIA 通过固定 URL 打开防护页，不在 URL 中传递原文、路径或命中详情。MCP 需要配置本机审计路径才能在页面中展示对应记录。高级设置的审计开关仅影响新导出的配置。收件夹和项目钩子会在本机记录决定和命中数。
+响应阶段的拦截无法撤销已经执行的工具操作。更改策略不会追回历史副本。保护设置文件在用户应用支持目录的 `IDIA by IORA/agent-guard.json`。缺省行为为自动脱敏，损坏的设置会导致调用失败。打开命中跳转后，已安装在应用程序目录中的 IORA 通过固定 URL 打开防护页，不在 URL 中传递原文、路径或命中详情。MCP 需要配置本机审计路径才能在页面中展示对应记录。高级设置的审计开关仅影响新导出的配置。收件夹和项目钩子会在本机记录决定和命中数。
 
 ### 自动交付文件
 
-在「AI 隐私防护 → 安全文件夹」创建「收件夹」和「共享文件夹」。把原件放在「收件夹」第一层，只向 Agent 开放「共享文件夹」。仅在 IDIA 运行且监控开启期间处理本机 TXT、MD 和简单 DOCX，单文件上限为 8 MiB。Word 仅重建可核验的文本，保留复杂版式请使用手动文件扫描。未命中的正文会原样交付。先用模拟资料确认自定义规则，再使用正式资料。
+在「AI 隐私防护 → 安全文件夹」创建「收件夹」和「共享文件夹」。把原件放在「收件夹」第一层，只向 Agent 开放「共享文件夹」。仅在 IORA 运行且监控开启期间处理本机 TXT、MD 和简单 DOCX，单文件上限为 8 MiB。Word 仅重建可核验的文本，保留复杂版式请使用手动文件扫描。未命中的正文会原样交付。先用模拟资料确认自定义规则，再使用正式资料。
 
-处理状态按文件名与内容生成不含明文的标记，重启、暂停、删除输出或修改标签不会让同名同内容的文件自动重投。需要再次交付时，请改名重新投递。IDIA 只在「共享文件夹」新增副本，不改写已有文件，也不监控 Agent 对副本的后续修改。
+处理状态按文件名与内容生成不含明文的标记，重启、暂停、删除输出或修改标签不会让同名同内容的文件自动重投。需要再次交付时，请改名重新投递。IORA 只在「共享文件夹」新增副本，不改写已有文件，也不监控 Agent 对副本的后续修改。
 
 ### 只为单个 Codex 项目接入
 
-如只需保护一个项目，可跳过用户级配置，在「防护设置 → 高级设置」选择 Codex 项目接入。IDIA 仅创建所选项目内的 `.codex/hooks.json`，保留已有同名文件。在 Codex 审核并信任后再创建任务。停用时在客户端禁用相应钩子，或移除 IDIA 创建且未经修改的项目配置。详见 [Codex Hooks 文档](https://learn.chatgpt.com/docs/hooks)。
+如只需保护一个项目，可跳过用户级配置，在「防护设置 → 高级设置」选择 Codex 项目接入。IORA 仅创建所选项目内的 `.codex/hooks.json`，保留已有同名文件。在 Codex 审核并信任后再创建任务。停用时在客户端禁用相应钩子，或移除 IORA 创建且未经修改的项目配置。详见 [Codex Hooks 文档](https://learn.chatgpt.com/docs/hooks)。
 
 ### 引导 WorkBuddy 选择工具
 
@@ -71,7 +79,7 @@ WorkBuddy 支持的项目可通过项目内的[规则](https://www.workbuddy.cn/
 
 ## 构建和测试
 
-用 Xcode 打开根目录的 **IDIA.xcodeproj**，运行共享的 **IDIA** 方案，或在项目根目录执行下面的构建脚本。两种方式都会将主程序、MCP 网关、钩子程序、浏览器宿主和 Safari 扩展组装为 `dist/IDIA-by-IORA-macOS.zip`。直接运行 SwiftPM 的主程序目标不会组装完整应用。
+用 Xcode 打开根目录的 **IORA.xcodeproj**，运行共享的 **IORA** 方案，或在项目根目录执行下面的构建脚本。两种方式都会将主程序、MCP 网关、钩子程序、浏览器宿主和 Safari 扩展组装为 `dist/IORA-macOS.zip`。直接运行 SwiftPM 的主程序目标不会组装完整应用。
 
 命令行构建将展开的应用放在 `~/Library/Caches/cc.idia.iora.mac/Build/Release/`，Xcode 使用本机的构建产物目录。建议在非同步目录解压应用。iCloud Drive 可能为展开的应用包添加额外的 Finder 元数据，影响签名校验。
 
@@ -113,7 +121,7 @@ node Scripts/test-browser.cjs .build/release/idia-host
 {
   "mcpServers": {
     "idia": {
-      "command": "/Applications/IDIA by IORA.app/Contents/MacOS/idia-mcp",
+      "command": "/Applications/IORA.app/Contents/MacOS/idia-mcp",
       "args": ["--root", "/absolute/path/to/approved-folder"]
     }
   }
@@ -134,7 +142,7 @@ node Scripts/test-browser.cjs .build/release/idia-host
 {
   "mcpServers": {
     "guarded-service": {
-      "command": "/Applications/IDIA by IORA.app/Contents/MacOS/idia-mcp",
+      "command": "/Applications/IORA.app/Contents/MacOS/idia-mcp",
       "args": [
         "--allow", "search,lookup",
         "--ask", "save_draft",
@@ -147,7 +155,7 @@ node Scripts/test-browser.cjs .build/release/idia-host
 }
 ```
 
-想在没有第三方服务时试验真实进程之间的代理，可以把上面的参数换成 `["--allow","idia_read_file","--","/Applications/IDIA by IORA.app/Contents/MacOS/idia-mcp","--root","/absolute/path/to/approved-folder"]`。前一个进程负责策略，后一个进程只读取授权目录。发现列表中应当只出现 `idia_read_file`。修改后重启对应 MCP 服务。
+想在没有第三方服务时试验真实进程之间的代理，可以把上面的参数换成 `["--allow","idia_read_file","--","/Applications/IORA.app/Contents/MacOS/idia-mcp","--root","/absolute/path/to/approved-folder"]`。前一个进程负责策略，后一个进程只读取授权目录。发现列表中应当只出现 `idia_read_file`。修改后重启对应 MCP 服务。
 
 ### 策略如何生效
 

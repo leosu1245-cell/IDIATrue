@@ -17,7 +17,7 @@ struct BrowserView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Header(Route.browser.title, L("选择你常用的浏览器，让 IDIA 在 Grok、Claude、ChatGPT 等网站检查消息和附件。",
+            Header(Route.browser.title, L("选择你常用的浏览器，让 IORA 在 Grok、Claude、ChatGPT 等网站检查消息和附件。",
                                           "Choose your browser to check messages and attachments before you share them on Grok, Claude, ChatGPT and other supported sites."))
             Picker(L("浏览器","Browser"), selection: $browser) {
                 ForEach(browsers, id: \.self) { Text($0).tag($0.lowercased()) }
@@ -35,8 +35,8 @@ struct BrowserView: View {
             }.panel()
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "info.circle").foregroundStyle(Color.secondaryInk).padding(.top, 1)
-                Text(L("IDIA 只能检查已获授权、能识别输入框的网页。确认附件后，网站可能立即上传，请先核对内容。",
-                       "IDIA needs access to the site and a recognized chat box. Check attachments carefully, as the site may upload them as soon as you approve.")).small()
+                Text(L("IORA 只能检查已获授权、能识别输入框的网页。确认附件后，网站可能立即上传，请先核对内容。",
+                       "IORA needs access to the site and a recognized chat box. Check attachments carefully, as the site may upload them as soon as you approve.")).small()
             }
         }
         .onAppear { inspectSetup() }
@@ -64,12 +64,13 @@ struct BrowserView: View {
                 VStack(alignment: .leading, spacing: 7) {
                     ConnectionTitle(L("准备 \(browserName) 扩展", "Prepare the \(browserName) extension"))
                     if setupFailed {
-                        Label(L("准备失败。请确认 IDIA 已装好，并允许它访问钥匙串。",
-                                "Setup failed. Check that IDIA is installed and has Keychain access."),
+                        Label(L("准备失败。请确认 IORA 已装好，并允许它访问钥匙串。",
+                                "Setup failed. Check that IORA is installed and has Keychain access."),
                               systemImage: "exclamationmark.triangle")
                             .font(.system(size: 13)).foregroundStyle(Color.mauve).fixedSize(horizontal: false, vertical: true)
                     } else if filesFound {
-                        Label(L("已找到扩展文件。请在 \(browserName) 中确认是否已启用。", "Files found. Check \(browserName) to see if IDIA is enabled."),
+                        Label(L("已找到扩展文件。若刚升级，请点「重新准备」，再到 \(browserName) 中重新加载扩展。",
+                                "Extension files found. If you just upgraded, click Prepare again, then reload the extension in \(browserName)."),
                               systemImage: "folder")
                             .font(.system(size: 13)).foregroundStyle(Color.secondaryInk).fixedSize(horizontal: false, vertical: true)
                     } else {
@@ -89,7 +90,7 @@ struct BrowserView: View {
 
     private var loadExtension: some View {
         step(2) {
-            ConnectionTitle(L("在 \(browserName) 中启用 IDIA", "Enable IDIA in \(browserName)"))
+            ConnectionTitle(L("在 \(browserName) 中启用 IORA", "Enable IORA in \(browserName)"))
             Text(L("复制下方地址，粘贴到 \(browserName) 地址栏，按回车键。", "Paste this address into the \(browserName) address bar and press Return.")).small()
             copyRow(address, title: L("复制地址", "Copy address"))
             Text(browser == "firefox"
@@ -119,7 +120,7 @@ struct BrowserView: View {
     private var safariSetup: some View {
         step(1) {
             HStack(spacing: 14) {
-                ConnectionTitle(L("在 Safari 中启用 IDIA", "Enable IDIA in Safari"))
+                ConnectionTitle(L("在 Safari 中启用 IORA", "Enable IORA in Safari"))
                 Spacer(minLength: 0)
                 if let enabled = safariEnabled {
                     Label(enabled ? L("扩展已开启", "Extension on") : L("扩展未开启", "Extension off"),
@@ -130,16 +131,16 @@ struct BrowserView: View {
                         .foregroundStyle(Color.secondaryInk)
                 }
             }.font(.system(size: 13, weight: .medium))
-            Text(L("打开「扩展」设置，勾选 IDIA by IORA。选择你常用的聊天网站，并将访问权限设为「允许」。",
-                   "In Extensions, turn on IDIA by IORA. Set website access to Allow for the chat sites you use.")).small()
+            Text(L("打开「扩展」设置，勾选 IORA。选择你常用的聊天网站，并将访问权限设为「允许」。",
+                   "In Extensions, turn on IORA. Set website access to Allow for the chat sites you use.")).small()
             Button(L("打开 Safari 扩展设置", "Open Safari extension settings")) {
                 SFSafariApplication.showPreferencesForExtension(withIdentifier: safariID) { error in
                     if let error { Task { @MainActor in w.notice(error.localizedDescription) } }
                 }
             }.buttonStyle(CTA(primary: true))
             DisclosureGroup(L("Safari 使用说明", "About Safari support")) {
-                Text(L("Safari 可能不会显示本地开发版扩展。若列表中没有 IDIA，请先用 Mac 版 IDIA 检查内容。Safari 的自定义词需单独添加，附件副本不含用于还原原件的数据。",
-                       "Safari may hide locally built extensions. If IDIA isn’t listed, check your content in the Mac app first. Add custom terms separately in Safari. Attachment copies don’t include recovery data."))
+                Text(L("Safari 可能不会显示本地开发版扩展。若列表中没有 IORA，请先用 Mac 版 IORA 检查内容。Safari 的自定义词需单独添加，附件副本不含用于还原原件的数据。",
+                       "Safari may hide locally built extensions. If IORA isn’t listed, check your content in the Mac app first. Add custom terms separately in Safari. Attachment copies don’t include recovery data."))
                     .small().frame(maxWidth: .infinity, alignment: .leading).padding(.top, 5)
             }.font(.system(size: 13, weight: .medium)).foregroundStyle(Color.secondaryInk)
         }
@@ -148,8 +149,8 @@ struct BrowserView: View {
     private var verifyConnection: some View {
         step(browser == "safari" ? 2 : 3) {
             ConnectionTitle(L("在聊天网页试一试", "Try it in a chat"))
-            Text(L("允许 IDIA 访问你使用的聊天网站，刷新网页，再从浏览器工具栏打开 IDIA。确认已连接到 Mac，并已找到输入框。",
-                   "Allow IDIA to access your chat site and reload the page. Open IDIA in the browser toolbar to check that your Mac is connected and the chat box is detected.")).small()
+            Text(L("允许 IORA 访问你使用的聊天网站，刷新网页，再从浏览器工具栏打开 IORA。确认已连接到 Mac，并已找到输入框。",
+                   "Allow IORA to access your chat site and reload the page. Open IORA in the browser toolbar to check that your Mac is connected and the chat box is detected.")).small()
             Text(L("把示例邮箱粘贴到空白输入框。看到提示后选「继续拦截」，无需发送。",
                    "Paste this example into an empty chat box. Choose Keep blocked when prompted. You don’t need to send anything.")).small()
             copyRow("alex@example.com", title: L("复制示例", "Copy example"))
@@ -193,7 +194,7 @@ struct BrowserView: View {
             do {
                 try Recovery.prepareBrowserKey()
                 _ = try await Task.detached { try invoke(URL(fileURLWithPath: "/bin/zsh"), args) }.value
-                w.notice(L("文件已准备好，请在浏览器中启用 IDIA。","Files ready. Enable IDIA in your browser."))
+                w.notice(L("文件已准备好，请在浏览器中启用或重新加载 IORA。","Files ready. Enable or reload IORA in your browser."))
             } catch {
                 setupFailed = true
             }
