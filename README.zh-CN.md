@@ -4,6 +4,8 @@
 
 # IDIA
 
+此分支保留 **IDIA 1.1.3 Beta**。新版 Mac 应用请前往 **[IORA](https://github.com/leosu1245-cell/IDIATrue/tree/IORA)**。
+
 ### 在 AI 看到之前，保护你的数据。
 
 面向 macOS 的 AI 隐私助手：在你把文本与文档交给 AI 之前，帮助你发现敏感信息、审查脱敏结果，并决定分享什么。
@@ -14,7 +16,7 @@
 [![Languages](https://img.shields.io/badge/UI-English_·_简体中文_·_繁體中文-6d72b4?style=flat-square&labelColor=13316f)](#features)
 [![Stars](https://img.shields.io/github/stars/leosu1245-cell/IDIATrue?style=flat-square&labelColor=13316f&color=9a5e94)](https://github.com/leosu1245-cell/IDIATrue/stargazers)
 
-**[官方网站](https://www.idia.cc/)** · **[下载 macOS Beta](https://github.com/leosu1245-cell/IDIATrue/raw/refs/heads/main/IDIA-v1.1.3-build2026100425-beta.dmg)** · **[快速上手](#quick-start)** · **[English](README.md)** · **[反馈问题](https://github.com/leosu1245-cell/IDIATrue/issues)**
+**[官方网站](https://www.idia.cc/)** · **[下载 macOS Beta](https://github.com/leosu1245-cell/IDIATrue/raw/e238ad6bbb7406e56f5bc76a54cccc75d32eb915/IDIA-v1.1.3-build2026100425-beta.dmg)** · **[快速上手](#quick-start)** · **[English](README.md)** · **[反馈问题](https://github.com/leosu1245-cell/IDIATrue/issues)**
 
 </div>
 
@@ -51,7 +53,7 @@
 
 ### 1. 安装到 Applications
 
-[下载 IDIA 1.1.3 Beta](https://github.com/leosu1245-cell/IDIATrue/raw/refs/heads/main/IDIA-v1.1.3-build2026100425-beta.dmg)，打开 DMG，将 **IDIA.app** 拖入 **Applications（应用程序）**，再从应用程序目录启动。需要测试文档时，将 DMG 中的 `Samples` 文件夹复制到本机。
+[下载 IDIA 1.1.3 Beta](https://github.com/leosu1245-cell/IDIATrue/raw/e238ad6bbb7406e56f5bc76a54cccc75d32eb915/IDIA-v1.1.3-build2026100425-beta.dmg)，打开 DMG，将 **IDIA.app** 拖入 **Applications（应用程序）**，再从应用程序目录启动。需要测试文档时，将 DMG 中的 `Samples` 文件夹复制到本机。
 
 ### 2. 完成第一次本地扫描
 
@@ -114,7 +116,7 @@ Please contact alex@example.com about the demo.
 | **系统** | macOS 14 或更新版本 |
 | **架构** | Apple silicon + Intel（Universal binary） |
 | **Browser Helper** | 0.2.3 |
-| **安装包** | [IDIA-v1.1.3-build2026100425-beta.dmg](https://github.com/leosu1245-cell/IDIATrue/raw/refs/heads/main/IDIA-v1.1.3-build2026100425-beta.dmg) · 约 6.2 MB |
+| **安装包** | [IDIA-v1.1.3-build2026100425-beta.dmg](https://github.com/leosu1245-cell/IDIATrue/raw/e238ad6bbb7406e56f5bc76a54cccc75d32eb915/IDIA-v1.1.3-build2026100425-beta.dmg) · 约 6.2 MB |
 | **版本说明** | [RELEASE-NOTES.txt](RELEASE-NOTES.txt) |
 
 <details>
@@ -171,6 +173,6 @@ shasum -a 256 IDIA-v1.1.3-build2026100425-beta.dmg
 
 Star 帮助更多人发现项目；具体的使用反馈，帮助我们把它做得更好。
 
-**[官方网站](https://www.idia.cc/) · [下载体验](https://github.com/leosu1245-cell/IDIATrue/raw/refs/heads/main/IDIA-v1.1.3-build2026100425-beta.dmg) · [提交反馈](https://github.com/leosu1245-cell/IDIATrue/issues) · [English](README.md)**
+**[官方网站](https://www.idia.cc/) · [下载体验](https://github.com/leosu1245-cell/IDIATrue/raw/e238ad6bbb7406e56f5bc76a54cccc75d32eb915/IDIA-v1.1.3-build2026100425-beta.dmg) · [提交反馈](https://github.com/leosu1245-cell/IDIATrue/issues) · [English](README.md)**
 
 </div>

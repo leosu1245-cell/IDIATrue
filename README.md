@@ -4,6 +4,8 @@
 
 # IDIA
 
+This branch preserves **IDIA 1.1.3 Beta**. For the new Mac app, visit **[IORA](https://github.com/leosu1245-cell/IDIATrue/tree/IORA)**.
+
 ### Protect your data before AI sees it.
 
 A privacy companion for macOS. Find sensitive information in text and documents, review redactions, and choose what you share with AI.
@@ -14,7 +16,7 @@ A privacy companion for macOS. Find sensitive information in text and documents,
 [![Languages](https://img.shields.io/badge/UI-English_·_简体中文_·_繁體中文-6d72b4?style=flat-square&labelColor=13316f)](#features)
 [![Stars](https://img.shields.io/github/stars/leosu1245-cell/IDIATrue?style=flat-square&labelColor=13316f&color=9a5e94)](https://github.com/leosu1245-cell/IDIATrue/stargazers)
 
-**[Website](https://www.idia.cc/)** · **[Download for macOS](https://github.com/leosu1245-cell/IDIATrue/raw/refs/heads/main/IDIA-v1.1.3-build2026100425-beta.dmg)** · **[Quick start](#quick-start)** · **[简体中文](README.zh-CN.md)** · **[Report an issue](https://github.com/leosu1245-cell/IDIATrue/issues)**
+**[Website](https://www.idia.cc/)** · **[Download for macOS](https://github.com/leosu1245-cell/IDIATrue/raw/e238ad6bbb7406e56f5bc76a54cccc75d32eb915/IDIA-v1.1.3-build2026100425-beta.dmg)** · **[Quick start](#quick-start)** · **[简体中文](README.zh-CN.md)** · **[Report an issue](https://github.com/leosu1245-cell/IDIATrue/issues)**
 
 </div>
 
@@ -51,7 +53,7 @@ An email to polish. A document to summarize. A screenshot with contact details. 
 
 ### 1. Install in Applications
 
-[Download IDIA 1.1.3 Beta](https://github.com/leosu1245-cell/IDIATrue/raw/refs/heads/main/IDIA-v1.1.3-build2026100425-beta.dmg), open the DMG, drag **IDIA.app** to **Applications**, and launch that installed copy. Copy the included `Samples` folder to your Mac if you want to try document scanning.
+[Download IDIA 1.1.3 Beta](https://github.com/leosu1245-cell/IDIATrue/raw/e238ad6bbb7406e56f5bc76a54cccc75d32eb915/IDIA-v1.1.3-build2026100425-beta.dmg), open the DMG, drag **IDIA.app** to **Applications**, and launch that installed copy. Copy the included `Samples` folder to your Mac if you want to try document scanning.
 
 ### 2. Run your first local scan
 
@@ -114,7 +116,7 @@ Confirm **Helper 0.2.3** is loaded and **Check connection** succeeds, then test 
 | **System** | macOS 14 or later |
 | **Architecture** | Apple silicon + Intel (Universal binary) |
 | **Browser Helper** | 0.2.3 |
-| **Installer** | [IDIA-v1.1.3-build2026100425-beta.dmg](https://github.com/leosu1245-cell/IDIATrue/raw/refs/heads/main/IDIA-v1.1.3-build2026100425-beta.dmg) · approximately 6.2 MB |
+| **Installer** | [IDIA-v1.1.3-build2026100425-beta.dmg](https://github.com/leosu1245-cell/IDIATrue/raw/e238ad6bbb7406e56f5bc76a54cccc75d32eb915/IDIA-v1.1.3-build2026100425-beta.dmg) · approximately 6.2 MB |
 | **Release notes** | [RELEASE-NOTES.txt](RELEASE-NOTES.txt) |
 
 <details>
@@ -171,6 +173,6 @@ Do not include real sensitive content, recovery keys or unredacted private scree
 
 Stars help others discover the project. Specific feedback helps us improve it.
 
-**[Website](https://www.idia.cc/) · [Download](https://github.com/leosu1245-cell/IDIATrue/raw/refs/heads/main/IDIA-v1.1.3-build2026100425-beta.dmg) · [Share feedback](https://github.com/leosu1245-cell/IDIATrue/issues) · [简体中文](README.zh-CN.md)**
+**[Website](https://www.idia.cc/) · [Download](https://github.com/leosu1245-cell/IDIATrue/raw/e238ad6bbb7406e56f5bc76a54cccc75d32eb915/IDIA-v1.1.3-build2026100425-beta.dmg) · [Share feedback](https://github.com/leosu1245-cell/IDIATrue/issues) · [简体中文](README.zh-CN.md)**
 
 </div>
